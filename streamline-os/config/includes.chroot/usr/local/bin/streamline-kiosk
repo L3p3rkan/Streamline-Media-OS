@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Serve the local dashboard and supervise its dedicated Firefox profile."""
+"""Serve the local dashboard and supervise its dedicated browser profile."""
 
 from __future__ import annotations
 
@@ -17,7 +17,9 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-REMOTE_LIB = Path("/usr/local/lib/streamline")
+IS_WINDOWS = os.name == "nt"
+WINDOWS_ROOT = Path(__file__).resolve().parent
+REMOTE_LIB = WINDOWS_ROOT / "lib" if IS_WINDOWS else Path("/usr/local/lib/streamline")
 if REMOTE_LIB.is_dir():
     sys.path.insert(0, str(REMOTE_LIB))
 try:
@@ -32,22 +34,43 @@ except ImportError as import_error:
 HOST = "127.0.0.1"
 PORT = 8765
 REMOTE_PORT = 8766
-APP_ROOT = Path("/usr/share/streamline/web")
-LEGACY_PROFILE_ROOT = Path.home() / ".local" / "share" / "streamline" / "firefox-profile"
-SNAP_PROFILE_ROOT = Path.home() / "snap" / "firefox" / "common" / "streamline-profile"
-PROFILE_ROOT = (
-    SNAP_PROFILE_ROOT
-    if Path("/snap/firefox/current").exists()
-    else LEGACY_PROFILE_ROOT
-)
 ALLOWED_ORIGIN = f"http://{HOST}:{PORT}"
-BOOT_ID_PATH = Path("/proc/sys/kernel/random/boot_id")
-EXIT_MARKER_DIRECTORY = (
-    Path("/run/lock") if Path("/run/lock").is_dir() else Path("/tmp")
-)
+if IS_WINDOWS:
+    LOCAL_APP_DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    APP_ROOT = WINDOWS_ROOT / "web"
+    LEGACY_PROFILE_ROOT = LOCAL_APP_DATA / "Streamline" / "browser-profile"
+    SNAP_PROFILE_ROOT = LEGACY_PROFILE_ROOT
+    PROFILE_ROOT = LEGACY_PROFILE_ROOT
+    BOOT_ID_PATH = None
+    EXIT_MARKER_DIRECTORY = LOCAL_APP_DATA / "Streamline" / "state"
+else:
+    APP_ROOT = Path("/usr/share/streamline/web")
+    LEGACY_PROFILE_ROOT = Path.home() / ".local" / "share" / "streamline" / "firefox-profile"
+    SNAP_PROFILE_ROOT = Path.home() / "snap" / "firefox" / "common" / "streamline-profile"
+    PROFILE_ROOT = (
+        SNAP_PROFILE_ROOT
+        if Path("/snap/firefox/current").exists()
+        else LEGACY_PROFILE_ROOT
+    )
+    BOOT_ID_PATH = Path("/proc/sys/kernel/random/boot_id")
+    EXIT_MARKER_DIRECTORY = (
+        Path("/run/lock") if Path("/run/lock").is_dir() else Path("/tmp")
+    )
+
+if IS_WINDOWS and Path(sys.executable).name.lower() == "pythonw.exe":
+    LOG_DIRECTORY = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "Streamline" / "logs"
+    try:
+        LOG_DIRECTORY.mkdir(parents=True, exist_ok=True)
+        LOG_STREAM = (LOG_DIRECTORY / "streamline-kiosk.log").open("a", encoding="utf-8", buffering=1)
+        sys.stdout = LOG_STREAM
+        sys.stderr = LOG_STREAM
+    except OSError:
+        pass
 
 
 def _profile_roots() -> tuple[Path, ...]:
+    if IS_WINDOWS:
+        return (PROFILE_ROOT,)
     return tuple(dict.fromkeys((PROFILE_ROOT, LEGACY_PROFILE_ROOT, SNAP_PROFILE_ROOT)))
 
 
@@ -84,14 +107,69 @@ def _configure_firefox_home(profile_root: Path) -> None:
     )
 
 
+def _configure_edge_home(profile_root: Path) -> None:
+    profile_directory = profile_root / "Default"
+    profile_directory.mkdir(parents=True, exist_ok=True)
+    preferences_path = profile_directory / "Preferences"
+    try:
+        preferences = json.loads(preferences_path.read_text(encoding="utf-8")) if preferences_path.exists() else {}
+    except (OSError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"Could not read the Edge kiosk preferences: {error}") from error
+    if not isinstance(preferences, dict):
+        raise RuntimeError("The Edge kiosk preferences have an invalid format.")
+
+    changed = False
+    if preferences.get("homepage") != ALLOWED_ORIGIN + "/":
+        preferences["homepage"] = ALLOWED_ORIGIN + "/"
+        changed = True
+    if preferences.get("homepage_is_newtabpage") is not False:
+        preferences["homepage_is_newtabpage"] = False
+        changed = True
+    if changed:
+        temporary_path = preferences_path.with_suffix(".tmp")
+        temporary_path.write_text(json.dumps(preferences, separators=(",", ":")), encoding="utf-8")
+        os.replace(temporary_path, preferences_path)
+
+
 def _exit_marker_path(
     marker_directory: Path = EXIT_MARKER_DIRECTORY,
-    boot_id_path: Path = BOOT_ID_PATH,
+    boot_id_path: Path | None = BOOT_ID_PATH,
 ) -> Path:
-    try:
-        boot_id = boot_id_path.read_text(encoding="utf-8").strip()
-    except OSError as error:
-        raise RuntimeError(f"Could not read the current boot ID: {error}") from error
+    if IS_WINDOWS and boot_id_path is None:
+        boot_id = ""
+        try:
+            result = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-Command",
+                    "(Get-CimInstance -ClassName Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().Ticks",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=4,
+            )
+            boot_id = result.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+        if not boot_id:
+            try:
+                import ctypes
+
+                get_tick_count = ctypes.windll.kernel32.GetTickCount64
+                get_tick_count.restype = ctypes.c_ulonglong
+                boot_id = str(int(time.time() - get_tick_count() / 1000))
+            except (AttributeError, OSError) as error:
+                raise RuntimeError(f"Could not determine the current Windows boot: {error}") from error
+    else:
+        if boot_id_path is None:
+            raise RuntimeError("The current boot ID path is not configured.")
+        try:
+            boot_id = boot_id_path.read_text(encoding="utf-8").strip()
+        except OSError as error:
+            raise RuntimeError(f"Could not read the current boot ID: {error}") from error
     if not boot_id:
         raise RuntimeError("The current boot ID is empty.")
     return marker_directory / f"streamline-exit-{boot_id}"
@@ -99,7 +177,7 @@ def _exit_marker_path(
 
 def _exit_requested_until_reboot(
     marker_directory: Path = EXIT_MARKER_DIRECTORY,
-    boot_id_path: Path = BOOT_ID_PATH,
+    boot_id_path: Path | None = BOOT_ID_PATH,
 ) -> bool:
     marker = _exit_marker_path(marker_directory, boot_id_path)
     return marker.is_file() and not marker.is_symlink()
@@ -107,7 +185,7 @@ def _exit_requested_until_reboot(
 
 def _mark_exit_until_reboot(
     marker_directory: Path = EXIT_MARKER_DIRECTORY,
-    boot_id_path: Path = BOOT_ID_PATH,
+    boot_id_path: Path | None = BOOT_ID_PATH,
 ) -> None:
     marker = _exit_marker_path(marker_directory, boot_id_path)
     marker_directory.mkdir(parents=True, exist_ok=True)
@@ -122,12 +200,15 @@ def _mark_exit_until_reboot(
             return
         raise RuntimeError("An invalid exit marker already exists.")
     try:
-        os.fchmod(descriptor, 0o644)
+        if hasattr(os, "fchmod"):
+            os.fchmod(descriptor, 0o644)
     finally:
         os.close(descriptor)
 
 
 def _wifi_settings_command() -> list[str] | None:
+    if IS_WINDOWS:
+        return ["explorer.exe", "ms-settings:network-wifi"]
     for executable, arguments in (
         ("gnome-control-center", ["wifi"]),
         ("nm-connection-editor", []),
@@ -139,6 +220,12 @@ def _wifi_settings_command() -> list[str] | None:
 
 
 def _open_wifi_settings() -> None:
+    if IS_WINDOWS:
+        try:
+            os.startfile("ms-settings:network-wifi")
+        except (AttributeError, OSError) as error:
+            raise RuntimeError(f"Could not open Windows Wi-Fi settings: {error}") from error
+        return
     command = _wifi_settings_command()
     if command is None:
         raise RuntimeError(
@@ -161,7 +248,58 @@ def _cleanup_temporary_browser(profile_directory: Path, process) -> None:
         shutil.rmtree(profile_directory, ignore_errors=True)
 
 
+def _find_edge() -> str | None:
+    candidates = [
+        shutil.which("msedge.exe"),
+        shutil.which("msedge"),
+        str(Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)")) / "Microsoft" / "Edge" / "Application" / "msedge.exe"),
+        str(Path(os.environ.get("PROGRAMFILES", "C:/Program Files")) / "Microsoft" / "Edge" / "Application" / "msedge.exe"),
+        str(Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "Microsoft" / "Edge" / "Application" / "msedge.exe"),
+    ]
+    return next((candidate for candidate in candidates if candidate and Path(candidate).is_file()), None)
+
+
+def _open_process(command: list[str], **kwargs):
+    kwargs.setdefault("stdin", subprocess.DEVNULL)
+    kwargs.setdefault("stdout", subprocess.DEVNULL)
+    kwargs.setdefault("stderr", subprocess.DEVNULL)
+    if not IS_WINDOWS:
+        kwargs.setdefault("start_new_session", True)
+        kwargs.setdefault("close_fds", True)
+    return subprocess.Popen(command, **kwargs)
+
+
 def _open_peacock_test() -> str:
+    if IS_WINDOWS:
+        executable = _find_edge()
+        if executable is None:
+            raise RuntimeError("Microsoft Edge is not installed. Repair it through Windows Settings and try again.")
+        profile_directory = Path(
+            tempfile.mkdtemp(prefix="streamline-peacock-test-", dir=Path(tempfile.gettempdir()))
+        )
+        command = [
+            executable,
+            f"--user-data-dir={profile_directory}",
+            "--inprivate",
+            "--no-first-run",
+            "--disable-background-mode",
+            "--new-window",
+            "https://www.peacocktv.com/",
+        ]
+        try:
+            process = _open_process(command)
+        except OSError as error:
+            shutil.rmtree(profile_directory, ignore_errors=True)
+            raise RuntimeError(f"Could not open the temporary Edge test window: {error}") from error
+        cleanup = threading.Thread(
+            target=_cleanup_temporary_browser,
+            args=(profile_directory, process),
+            name="streamline-peacock-test-cleanup",
+            daemon=True,
+        )
+        cleanup.start()
+        return "A temporary private Edge window opened. Sign in to test Peacock; closing the window erases its temporary data."
+
     executable = shutil.which("google-chrome-stable") or shutil.which("google-chrome")
     if executable is None:
         raise RuntimeError(
@@ -228,8 +366,13 @@ class KioskRuntime:
 
     def execute_power_action(self, action: str) -> None:
         try:
+            command = (
+                ["shutdown.exe", "/s" if action == "poweroff" else "/r", "/t", "0"]
+                if IS_WINDOWS
+                else ["systemctl", action]
+            )
             subprocess.run(
-                ["systemctl", action],
+                command,
                 check=True,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
@@ -244,7 +387,7 @@ class KioskRuntime:
             with self.state_lock:
                 self.power_action = None
                 self.power_error = detail.strip()[:400]
-            print(f"streamline-kiosk: systemctl {action} failed: {detail}")
+            print(f"streamline-kiosk: power action {action} failed: {detail}")
             return
 
         expiry = threading.Timer(15, self.expire_power_action, args=(action,))
@@ -256,7 +399,7 @@ class KioskRuntime:
             if self.power_action == action:
                 self.power_action = None
                 self.power_error = (
-                    f"systemctl {action} returned, but the computer stayed on. "
+                    f"The {action} command returned, but the computer stayed on. "
                     "Check local power permissions or shutdown blockers."
                 )
 
@@ -273,7 +416,7 @@ class KioskRuntime:
                     with self.state_lock:
                         self.clear_error = str(error)
                         self.next_path = "/settings?clearFailed=1"
-                    print(f"streamline-kiosk: could not clear Firefox profile: {error}")
+                    print(f"streamline-kiosk: could not clear the browser profile: {error}")
                 else:
                     with self.state_lock:
                         self.clear_error = None
@@ -281,31 +424,46 @@ class KioskRuntime:
                 self.clear_profile.clear()
                 continue
 
-            firefox = shutil.which("firefox-esr") or shutil.which("firefox")
-            if not firefox:
-                print("streamline-kiosk: Firefox is not installed; retrying in 5 seconds")
-                time.sleep(5)
-                continue
+            if IS_WINDOWS:
+                browser = _find_edge()
+                if not browser:
+                    print("streamline-kiosk: Microsoft Edge is not installed; retrying in 5 seconds")
+                    time.sleep(5)
+                    continue
+                PROFILE_ROOT.mkdir(parents=True, exist_ok=True)
+                try:
+                    _configure_edge_home(PROFILE_ROOT)
+                except (OSError, RuntimeError) as error:
+                    print(f"streamline-kiosk: could not set the Edge home page: {error}")
+                command = [
+                    browser,
+                    f"--user-data-dir={PROFILE_ROOT}",
+                    f"--app={ALLOWED_ORIGIN + self.next_path}",
+                    "--no-first-run",
+                    "--disable-background-mode",
+                    "--disable-sync",
+                    "--start-fullscreen",
+                ]
+            else:
+                browser = shutil.which("firefox-esr") or shutil.which("firefox")
+                if not browser:
+                    print("streamline-kiosk: Firefox is not installed; retrying in 5 seconds")
+                    time.sleep(5)
+                    continue
 
-            PROFILE_ROOT.mkdir(parents=True, exist_ok=True)
-            _configure_firefox_home(PROFILE_ROOT)
-            command = [
-                firefox,
-                "--no-remote",
-                "--profile",
-                str(PROFILE_ROOT),
-                "--kiosk",
-                ALLOWED_ORIGIN + self.next_path,
-            ]
+                PROFILE_ROOT.mkdir(parents=True, exist_ok=True)
+                _configure_firefox_home(PROFILE_ROOT)
+                command = [
+                    browser,
+                    "--no-remote",
+                    "--profile",
+                    str(PROFILE_ROOT),
+                    "--kiosk",
+                    ALLOWED_ORIGIN + self.next_path,
+                ]
             with self.state_lock:
                 self.next_path = "/"
-            self.browser_process = subprocess.Popen(
-                command,
-                start_new_session=True,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=None,
-            )
+            self.browser_process = _open_process(command, stderr=None)
 
             while (
                 self.browser_process.poll() is None
@@ -325,6 +483,23 @@ class KioskRuntime:
     def _terminate_browser(self) -> None:
         process = self.browser_process
         if process is None:
+            return
+        if IS_WINDOWS:
+            try:
+                subprocess.run(
+                    ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                    check=False,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=8,
+                )
+                process.wait(timeout=3)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    process.kill()
+                except OSError:
+                    pass
             return
         try:
             os.killpg(process.pid, signal.SIGTERM)
@@ -595,7 +770,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             202,
             {
                 "accepted": True,
-                "message": "Firefox is restarting with a clean profile.",
+                "message": "The browser is restarting with a clean profile.",
             },
         )
 
@@ -659,7 +834,7 @@ def main() -> None:
             remote_server_thread.start()
     runtime.browser = threading.Thread(
         target=runtime.supervise_browser,
-        name="streamline-firefox",
+        name="streamline-browser",
         daemon=True,
     )
     runtime.browser.start()

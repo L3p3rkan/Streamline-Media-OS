@@ -15,6 +15,7 @@ out-tsc
 /streamline-os/*.manifest
 /streamline-os/packages
 /streamline-os/config/includes.chroot/usr/share/streamline/web
+/streamline-windows/dist
 .expo
 .expo-shared
 .next

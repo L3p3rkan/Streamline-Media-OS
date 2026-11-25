@@ -226,7 +226,7 @@ function PowerDialog({
         <p id="power-copy">Power off shuts down the computer. Restart starts it again. Exit Streamline closes the kiosk until the next restart without removing saved logins.</p>
         {!kiosk && (
           <div className="unavailable" role="status">
-            Power controls work only on the locally installed Linux kiosk, not in this hosted preview.
+            Power controls work only on the locally installed kiosk, not in this hosted preview.
           </div>
         )}
         {message && <div className="inline-status power-status" role="status">{message}</div>}
@@ -374,7 +374,7 @@ function Home({ orderedServices }: { orderedServices: StreamingService[] }) {
           </div>
         </section>
         <footer className="bottom-row">
-          <span className="security-note" data-testid="text-password-safety"><ShieldCheck size={15} /> Sign-ins stay in Firefox Password Manager. Streamline never asks for them.</span>
+          <span className="security-note" data-testid="text-password-safety"><ShieldCheck size={15} /> Sign-ins stay in the kiosk browser. Streamline never asks for them.</span>
           <span className="key-hint">Remote: arrows move · OK selects · Back one page · Alt+Home returns to home screen</span>
         </footer>
       </main>
@@ -398,9 +398,9 @@ function ClearConfirmDialog({ onCancel, onConfirm, busy }: { onCancel: () => voi
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onCancel(); }}>
       <section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-copy" data-testid="dialog-clear-login">
-        <div className="panel-overline">Firefox kiosk profile</div>
+        <div className="panel-overline">Kiosk browser profile</div>
         <h2 id="confirm-title">Clear saved login data?</h2>
-        <p id="confirm-copy">This will erase the Firefox kiosk profile, including all saved passwords and cookies. You’ll need to sign in to streaming services again. This cannot be undone.</p>
+        <p id="confirm-copy">This will erase the kiosk browser profile, including all saved passwords and cookies. You’ll need to sign in to streaming services again. This cannot be undone.</p>
         <div className="dialog-actions">
           <button type="button" className="cancel-button" data-confirm-cancel onClick={onCancel} disabled={busy}>Keep my data</button>
           <button type="button" className="confirm-clear" data-testid="button-confirm-clear" onClick={onConfirm} disabled={busy}>
@@ -452,7 +452,7 @@ function Settings({
           wifiSettingsAvailable: result.wifiSettingsAvailable === true,
         });
         if (result.clearError) {
-          setMessage('Firefox could not clear the saved login profile. Your existing sign-ins may still be present.');
+          setMessage('The browser could not clear the saved login profile. Your existing sign-ins may still be present.');
         }
       })
       .catch((error: unknown) => {
@@ -513,7 +513,7 @@ function Settings({
       }
       setStatus({ helperAvailable: true, clearing: false });
       setConfirmOpen(false);
-      setMessage('Firefox is restarting with a clean profile. Sign in again on each service as needed.');
+      setMessage('The browser is restarting with a clean profile. Sign in again on each service as needed.');
     } catch {
       setStatus({ helperAvailable: false, clearing: false });
       setConfirmOpen(false);
@@ -551,11 +551,11 @@ function Settings({
       });
       const result = await response.json() as { accepted?: boolean; message?: string; error?: string };
       if (!response.ok || result.accepted !== true) {
-        throw new Error(result.error || 'The temporary Chrome test could not be opened.');
+        throw new Error(result.error || 'The temporary private test could not be opened.');
       }
-      setPeacockTestMessage(result.message || 'A temporary Chrome test window opened.');
+      setPeacockTestMessage(result.message || 'A temporary private test window opened.');
     } catch (error) {
-      setPeacockTestMessage(error instanceof Error ? error.message : 'The temporary Chrome test could not be opened.');
+      setPeacockTestMessage(error instanceof Error ? error.message : 'The temporary private test could not be opened.');
     } finally {
       setOpeningPeacockTest(false);
     }
@@ -631,27 +631,27 @@ function Settings({
         <div className="settings-layout">
           <section className="settings-panel reveal delay-1" aria-labelledby="browser-title">
             <div className="panel-overline">How sign-in works</div>
-            <h2 id="browser-title">Firefox keeps the keys</h2>
+          <h2 id="browser-title">Your browser keeps the passwords</h2>
             <p>Streamline only opens services. It never asks for, collects, or stores usernames or passwords.</p>
             <div className="profile-state">
               <span className="state-dot" aria-hidden="true" />
-              <span className="state-copy"><strong>Private to this browser profile</strong><span>Firefox may offer to save your sign-in after you log in on a service’s official site.</span></span>
+              <span className="state-copy"><strong>Private to this browser profile</strong><span>Your browser may offer to save your sign-in after you log in on a service’s official site.</span></span>
             </div>
             <ol className="steps">
               <li>Choose a service on the dashboard to open its official website here.</li>
               <li>Enter your sign-in directly on that service’s site.</li>
-              <li>Use Firefox’s save-password prompt if you want this kiosk to remember it.</li>
+              <li>Use the browser’s save-password prompt if you want this kiosk to remember it.</li>
             </ol>
           </section>
           <section className="settings-panel clear-panel reveal delay-2" aria-labelledby="clear-title">
             <div className="panel-overline">Kiosk maintenance</div>
             <h2 id="clear-title">Clear saved logins</h2>
-            <p>This removes the kiosk’s Firefox profile, not just one service. Saved passwords, cookies, and other profile data are erased together.</p>
+            <p>This removes the kiosk’s browser profile, not just one service. Saved passwords, cookies, and other profile data are erased together.</p>
             {!kiosk || checkingHelper || !status.helperAvailable ? (
               <div className="unavailable" role="status" data-testid="status-helper-unavailable">
                 <CircleHelp size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
                 {!kiosk
-                  ? 'Login data can only be cleared from the local Linux kiosk, not from this hosted preview.'
+                  ? 'Login data can only be cleared from the local kiosk, not from this hosted preview.'
                   : checkingHelper
                     ? 'Checking the local kiosk profile…'
                     : 'The local kiosk helper is unavailable. Login data cannot be cleared from this page.'}
@@ -668,12 +668,12 @@ function Settings({
         <section className="settings-panel network-panel reveal delay-2" aria-labelledby="wifi-title">
           <div className="panel-overline">Network</div>
           <h2 id="wifi-title">Wi-Fi setup</h2>
-          <p>Open your computer’s Wi-Fi settings to join a home or university network. NetworkManager handles the connection and any enterprise sign-in; Streamline never receives or saves your Wi-Fi password.</p>
+          <p>Open your computer’s Wi-Fi settings to join a home or university network. Your operating system handles the connection and enterprise sign-in; Streamline never receives or saves your Wi-Fi password.</p>
           {!kiosk || checkingHelper || !status.helperAvailable || !status.wifiSettingsAvailable ? (
             <div className="unavailable" role="status" data-testid="status-wifi-unavailable">
               <CircleHelp size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
               {!kiosk
-                ? 'Wi-Fi setup is available from Settings on the local Linux kiosk, not from this hosted preview.'
+                ? 'Wi-Fi setup is available from Settings on the local kiosk, not from this hosted preview.'
                 : checkingHelper
                   ? 'Checking whether system Wi-Fi settings are available…'
                   : !status.helperAvailable
@@ -695,13 +695,13 @@ function Settings({
         </section>
         <section className="settings-panel network-panel reveal delay-2" aria-labelledby="peacock-test-title">
           <div className="panel-overline">Playback troubleshooting</div>
-          <h2 id="peacock-test-title">Test Peacock in Chrome</h2>
-          <p>This opens a temporary private Google Chrome profile so you can compare playback. Firefox’s saved logins are not shared; the temporary Chrome data is erased when its window closes. Google Chrome must already be installed.</p>
+          <h2 id="peacock-test-title">Test Peacock in a private browser</h2>
+          <p>This opens a temporary private browser profile so you can compare playback. Your saved logins are not shared; the temporary profile is erased when its window closes.</p>
           {!kiosk || checkingHelper || !status.helperAvailable ? (
             <div className="unavailable" role="status" data-testid="status-peacock-test-unavailable">
               <CircleHelp size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
               {!kiosk
-                ? 'The browser test is available only from the locally installed Linux kiosk.'
+                ? 'The browser test is available only from the locally installed kiosk.'
                 : checkingHelper
                   ? 'Checking the local kiosk helper…'
                   : 'The local kiosk helper is unavailable, so the browser test cannot be started.'}
@@ -714,7 +714,7 @@ function Settings({
               onClick={openPeacockTest}
               disabled={openingPeacockTest}
             >
-              <ArrowUpRight size={16} /> {openingPeacockTest ? 'Opening Chrome…' : 'Open Peacock in Chrome'}
+              <ArrowUpRight size={16} /> {openingPeacockTest ? 'Opening test window…' : 'Open Peacock test window'}
             </button>
           )}
           {peacockTestMessage && <div className="inline-status" role="status" data-testid="status-peacock-test-result">{peacockTestMessage}</div>}
@@ -727,7 +727,7 @@ function Settings({
             <div className="unavailable" role="status" data-testid="status-remote-unavailable">
               <CircleHelp size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
               {!kiosk
-                ? 'Pairing is available from Settings on the local Linux kiosk, not from this hosted preview.'
+                ? 'Pairing is available from Settings on the local kiosk, not from this hosted preview.'
                 : checkingHelper
                   ? 'Checking the local kiosk helper…'
                   : 'The local kiosk helper is unavailable, so this PC cannot display a pairing code.'}
@@ -762,7 +762,7 @@ function Settings({
                     <strong>{remoteControl.inputReady ? 'Pointer access ready' : 'Pointer access not ready'}</strong>
                     <span>{remoteControl.inputReady
                       ? 'This PC can receive pointer and media controls.'
-                      : 'Install the Streamline update, then sign out and back in so Ubuntu grants local input access.'}</span>
+                      : 'Install the Streamline update, then restart the app so local input access is available.'}</span>
                   </span>
                 </div>
                 <p className="remote-network-note">

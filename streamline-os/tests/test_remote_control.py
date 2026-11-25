@@ -2,10 +2,12 @@ import importlib.util
 import base64
 import ipaddress
 import json
+import os
 import socket
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -89,6 +91,18 @@ class FakeCodes:
     KEY_VOLUMEDOWN = 114
 
 
+class FakeWindowsUser32:
+    def __init__(self):
+        self.mouse_events = []
+        self.key_events = []
+
+    def mouse_event(self, *arguments):
+        self.mouse_events.append(arguments)
+
+    def keybd_event(self, *arguments):
+        self.key_events.append(arguments)
+
+
 class RemoteControlTests(unittest.TestCase):
     def make_control(self, directory):
         fake_input = FakeInput()
@@ -133,6 +147,71 @@ class RemoteControlTests(unittest.TestCase):
             self.assertTrue(control.is_lan_client("192.168.1.42"))
             self.assertFalse(control.is_lan_client("192.168.2.42"))
             self.assertFalse(control.is_lan_client("8.8.8.8"))
+
+    def test_windows_pointer_and_media_controls_use_expected_virtual_keys(self):
+        user32 = FakeWindowsUser32()
+        input_device = REMOTE.WindowsInput(user32)
+
+        input_device.move_pointer(8, -3)
+        input_device.control("click")
+        input_device.control("playPause")
+        input_device.control("volumeUp")
+        input_device.control("volumeDown")
+        input_device.control("home")
+
+        self.assertEqual(user32.mouse_events, [
+            (REMOTE.WindowsInput.MOUSEEVENTF_MOVE, 8, -3, 0, 0),
+            (REMOTE.WindowsInput.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0),
+            (REMOTE.WindowsInput.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0),
+        ])
+        self.assertEqual(user32.key_events, [
+            (REMOTE.WindowsInput.VK_MEDIA_PLAY_PAUSE, 0, 0, 0),
+            (REMOTE.WindowsInput.VK_MEDIA_PLAY_PAUSE, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
+            (REMOTE.WindowsInput.VK_VOLUME_UP, 0, 0, 0),
+            (REMOTE.WindowsInput.VK_VOLUME_UP, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
+            (REMOTE.WindowsInput.VK_VOLUME_DOWN, 0, 0, 0),
+            (REMOTE.WindowsInput.VK_VOLUME_DOWN, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
+            (REMOTE.WindowsInput.VK_MENU, 0, 0, 0),
+            (REMOTE.WindowsInput.VK_HOME, 0, 0, 0),
+            (REMOTE.WindowsInput.VK_HOME, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
+            (REMOTE.WindowsInput.VK_MENU, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
+        ])
+
+    @unittest.skipUnless(os.name == "nt", "Windows input dispatch is tested on Windows runners.")
+    def test_windows_remote_dispatch_uses_native_input_adapter(self):
+        with tempfile.TemporaryDirectory() as directory:
+            user32 = FakeWindowsUser32()
+            control = REMOTE.RemoteControl(
+                storage_path=Path(directory) / "pairings.json",
+                allowed_networks=(ipaddress.ip_network("192.168.1.0/24"),),
+                windows_input_factory=lambda: REMOTE.WindowsInput(user32),
+            )
+            paired = control.pair("192.168.1.12", control._pairing_code, "iPhone")
+
+            control.move_pointer(5, -2)
+            control.control(paired["token"], "click")
+
+            self.assertEqual(user32.mouse_events, [
+                (REMOTE.WindowsInput.MOUSEEVENTF_MOVE, 5, -2, 0, 0),
+                (REMOTE.WindowsInput.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0),
+                (REMOTE.WindowsInput.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0),
+            ])
+
+    def test_windows_network_reader_limits_allowed_subnets_to_private_addresses(self):
+        output = json.dumps([
+            {"IPAddress": "10.12.3.4", "PrefixLength": 24},
+            {"IPAddress": "192.168.1.9", "PrefixLength": 24},
+            {"IPAddress": "169.254.2.5", "PrefixLength": 16},
+            {"IPAddress": "8.8.8.8", "PrefixLength": 24},
+        ])
+        completed = mock.Mock(stdout=output)
+        with mock.patch.object(REMOTE.subprocess, "run", return_value=completed):
+            networks = REMOTE._read_windows_private_networks()
+
+        self.assertEqual(set(networks), {
+            ipaddress.ip_network("10.12.3.0/24"),
+            ipaddress.ip_network("192.168.1.0/24"),
+        })
 
     def test_only_allowlisted_pointer_and_media_actions_are_emitted(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -39,7 +39,92 @@ class RemoteControlError(Exception):
         self.status = status
 
 
+class WindowsInput:
+    """Small Windows mouse and media-control wrapper."""
+
+    MOUSEEVENTF_MOVE = 0x0001
+    MOUSEEVENTF_LEFTDOWN = 0x0002
+    MOUSEEVENTF_LEFTUP = 0x0004
+    KEYEVENTF_KEYUP = 0x0002
+    VK_MENU = 0x12
+    VK_HOME = 0x24
+    VK_MEDIA_PLAY_PAUSE = 0xB3
+    VK_VOLUME_UP = 0xAF
+    VK_VOLUME_DOWN = 0xAE
+
+    def __init__(self, user32=None) -> None:
+        if user32 is None:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+        self.user32 = user32
+
+    def move_pointer(self, dx: int, dy: int) -> None:
+        self.user32.mouse_event(self.MOUSEEVENTF_MOVE, dx, dy, 0, 0)
+
+    def _tap_key(self, virtual_key: int) -> None:
+        self.user32.keybd_event(virtual_key, 0, 0, 0)
+        self.user32.keybd_event(virtual_key, 0, self.KEYEVENTF_KEYUP, 0)
+
+    def control(self, action: str) -> None:
+        if action == "click":
+            self.user32.mouse_event(self.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
+            self.user32.mouse_event(self.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
+        elif action == "playPause":
+            self._tap_key(self.VK_MEDIA_PLAY_PAUSE)
+        elif action == "volumeUp":
+            self._tap_key(self.VK_VOLUME_UP)
+        elif action == "volumeDown":
+            self._tap_key(self.VK_VOLUME_DOWN)
+        elif action == "home":
+            self.user32.keybd_event(self.VK_MENU, 0, 0, 0)
+            try:
+                self._tap_key(self.VK_HOME)
+            finally:
+                self.user32.keybd_event(self.VK_MENU, 0, self.KEYEVENTF_KEYUP, 0)
+
+
+def _read_windows_private_networks() -> tuple[ipaddress.IPv4Network, ...]:
+    try:
+        result = subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred | "
+                "Select-Object IPAddress, PrefixLength | ConvertTo-Json -Compress",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=4,
+        )
+        records = json.loads(result.stdout)
+        records = records if isinstance(records, list) else [records]
+        networks: set[ipaddress.IPv4Network] = set()
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            address = record.get("IPAddress")
+            prefix = record.get("PrefixLength")
+            if not isinstance(address, str):
+                continue
+            try:
+                parsed = ipaddress.ip_interface(f"{address}/{int(prefix)}")
+            except (TypeError, ValueError):
+                continue
+            if parsed.ip.is_private and not parsed.ip.is_link_local and not parsed.ip.is_loopback:
+                networks.add(parsed.network)
+        return tuple(networks)
+    except (OSError, subprocess.SubprocessError, TypeError, ValueError, json.JSONDecodeError):
+        return ()
+
+
 def _read_private_networks() -> tuple[ipaddress.IPv4Network, ...]:
+    if os.name == "nt":
+        return _read_windows_private_networks()
+
     try:
         result = subprocess.run(
             ["ip", "-j", "-4", "address", "show", "scope", "global"],
@@ -49,7 +134,7 @@ def _read_private_networks() -> tuple[ipaddress.IPv4Network, ...]:
             timeout=2,
         )
         interfaces = json.loads(result.stdout)
-    except (OSError, subprocess.SubprocessError, ValueError, json.JSONDecodeError):
+    except (OSError, subprocess.SubprocessError, TypeError, ValueError, json.JSONDecodeError):
         return ()
 
     networks: set[ipaddress.IPv4Network] = set()
@@ -72,7 +157,7 @@ def _read_private_networks() -> tuple[ipaddress.IPv4Network, ...]:
                 parsed = ipaddress.ip_interface(f"{local}/{prefix}")
             except ValueError:
                 continue
-            if parsed.ip.is_private and not parsed.ip.is_link_local:
+            if parsed.ip.is_private and not parsed.ip.is_link_local and not parsed.ip.is_loopback:
                 networks.add(parsed.network)
     return tuple(networks)
 
@@ -107,16 +192,23 @@ class RemoteControl:
         input_factory=None,
         event_codes=None,
         allowed_networks: tuple[ipaddress.IPv4Network, ...] | None = None,
+        windows_input_factory=None,
     ) -> None:
-        self.storage_path = storage_path or (
-            Path.home() / ".config" / "streamline" / "remote-pairings.json"
-        )
+        if storage_path is not None:
+            self.storage_path = storage_path
+        elif os.name == "nt":
+            app_data = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+            self.storage_path = app_data / "Streamline" / "remote-pairings.json"
+        else:
+            self.storage_path = Path.home() / ".config" / "streamline" / "remote-pairings.json"
         self.input_factory = input_factory
         self.event_codes = event_codes
+        self.windows_input_factory = windows_input_factory
         self._allowed_networks_override = allowed_networks
         self._network_cache: tuple[ipaddress.IPv4Network, ...] = ()
         self._network_cache_expires = 0.0
         self._input = None
+        self._windows_input = None
         self._pairing_lock = threading.RLock()
         self._pairings: dict[str, dict[str, object]] = {}
         self._pair_attempts: dict[str, list[float]] = {}
@@ -203,9 +295,10 @@ class RemoteControl:
                     "pairedDevices": self.list_pairings(),
                 }
             if not self.is_lan_client(address):
+                network_tool = "Windows networking tools" if os.name == "nt" else "iproute2"
                 return {
                     "available": False,
-                    "error": "Could not verify this PC's private Wi-Fi subnet. Check that iproute2 is installed and the network is connected.",
+                    "error": f"Could not verify this PC's private Wi-Fi subnet. Check that {network_tool} is available and the network is connected.",
                     "inputReady": self.input_ready(),
                     "pairedDevices": self.list_pairings(),
                 }
@@ -361,6 +454,12 @@ class RemoteControl:
                 raise RemoteControlError(self.storage_error, 503) from error
 
     def input_ready(self) -> bool:
+        if os.name == "nt" and self.input_factory is None:
+            try:
+                self._get_windows_input()
+                return True
+            except (AttributeError, OSError, RemoteControlError):
+                return False
         if self._input is not None:
             return True
         try:
@@ -369,6 +468,17 @@ class RemoteControl:
             return importlib.util.find_spec("evdev") is not None and os.access("/dev/uinput", os.W_OK)
         except (ImportError, OSError, ValueError):
             return False
+
+    def _get_windows_input(self) -> WindowsInput:
+        if self._windows_input is None:
+            try:
+                if self.windows_input_factory is not None:
+                    self._windows_input = self.windows_input_factory()
+                else:
+                    self._windows_input = WindowsInput()
+            except (AttributeError, OSError) as error:
+                raise RemoteControlError("Windows pointer and media controls are not available.", 503) from error
+        return self._windows_input
 
     def _get_input(self):
         if self._input is not None:
@@ -423,6 +533,9 @@ class RemoteControl:
         move_y = max(-MAX_POINTER_DELTA, min(MAX_POINTER_DELTA, int(dy)))
         if move_x == 0 and move_y == 0:
             return
+        if os.name == "nt" and self.input_factory is None:
+            self._get_windows_input().move_pointer(move_x, move_y)
+            return
         ui = self._get_input()
         ecodes = self._event_codes()
         ui.write(ecodes.EV_REL, ecodes.REL_X, move_x)
@@ -433,6 +546,9 @@ class RemoteControl:
         self._authorized_pairing(token)
         if not isinstance(action, str) or action not in ALLOWED_ACTIONS:
             raise RemoteControlError("That control is not supported.")
+        if os.name == "nt" and self.input_factory is None:
+            self._get_windows_input().control(action)
+            return
         ui = self._get_input()
         ecodes = self._event_codes()
 

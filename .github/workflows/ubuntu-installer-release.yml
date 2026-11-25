@@ -3,7 +3,7 @@ name: Build Ubuntu installer
 on:
   push:
     tags:
-      - "v*"
+      - "v0.1.*"
 
 permissions:
   contents: write

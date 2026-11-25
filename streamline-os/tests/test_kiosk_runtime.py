@@ -66,6 +66,21 @@ class KioskRuntimeTests(unittest.TestCase):
             self.assertIn('user_pref("custom.preference", true);', user_js)
             self.assertEqual(user_js.count('user_pref("media.eme.enabled",'), 1)
 
+    def test_edge_profile_sets_dashboard_as_home_without_losing_other_preferences(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            profile = Path(temp_dir)
+            default_profile = profile / "Default"
+            default_profile.mkdir()
+            preferences_path = default_profile / "Preferences"
+            preferences_path.write_text(json.dumps({"homepage": "https://example.com/", "keep": True}), encoding="utf-8")
+
+            self.kiosk._configure_edge_home(profile)
+            preferences = json.loads(preferences_path.read_text(encoding="utf-8"))
+
+            self.assertEqual(preferences["homepage"], "http://127.0.0.1:8765/")
+            self.assertFalse(preferences["homepage_is_newtabpage"])
+            self.assertTrue(preferences["keep"])
+
     def test_exit_marker_suppresses_relaunch_until_boot_id_changes(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -81,6 +96,7 @@ class KioskRuntimeTests(unittest.TestCase):
             boot_id_path.write_text("boot-two\n", encoding="utf-8")
             self.assertFalse(self.kiosk._exit_requested_until_reboot(marker_directory, boot_id_path))
 
+    @unittest.skipIf(os.name == "nt", "Windows uses a temporary Edge profile.")
     def test_peacock_test_uses_temporary_private_chrome_profile(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": temp_dir}):
@@ -103,10 +119,66 @@ class KioskRuntimeTests(unittest.TestCase):
             process.wait.assert_called_once_with()
             self.assertFalse(profile_directory.exists())
 
+    @unittest.skipIf(os.name == "nt", "Windows uses Microsoft Edge.")
     def test_peacock_test_reports_when_google_chrome_is_missing(self):
         with mock.patch.object(self.kiosk.shutil, "which", return_value=None):
             with self.assertRaisesRegex(RuntimeError, "Google Chrome is not installed"):
                 self.kiosk._open_peacock_test()
+
+    def test_windows_peacock_test_uses_temporary_private_edge_profile(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            process = mock.Mock()
+            with mock.patch.object(self.kiosk, "IS_WINDOWS", True):
+                with mock.patch.object(self.kiosk, "_find_edge", return_value="msedge.exe"):
+                    with mock.patch.object(self.kiosk, "_open_process", return_value=process) as open_process:
+                        with mock.patch.object(self.kiosk.threading, "Thread") as thread:
+                            message = self.kiosk._open_peacock_test()
+
+            command = open_process.call_args.args[0]
+            profile_argument = next(argument for argument in command if argument.startswith("--user-data-dir="))
+            profile_directory = Path(profile_argument.split("=", 1)[1])
+            self.assertIn("--inprivate", command)
+            self.assertEqual(command[-1], "https://www.peacocktv.com/")
+            self.assertTrue(profile_directory.is_dir())
+            self.assertIn("temporary private Edge window", message)
+            thread.assert_called_once()
+            thread.call_args.kwargs["target"](*thread.call_args.kwargs["args"])
+            process.wait.assert_called_once_with()
+            self.assertFalse(profile_directory.exists())
+
+    def test_windows_wifi_and_restart_use_native_windows_actions(self):
+        runtime = self.kiosk.KioskRuntime()
+        with mock.patch.object(self.kiosk, "IS_WINDOWS", True):
+            self.assertEqual(
+                self.kiosk._wifi_settings_command(),
+                ["explorer.exe", "ms-settings:network-wifi"],
+            )
+            with mock.patch.object(self.kiosk.subprocess, "run") as run:
+                with mock.patch.object(self.kiosk.threading, "Timer") as timer:
+                    runtime.execute_power_action("reboot")
+        self.assertEqual(run.call_args.args[0], ["shutdown.exe", "/r", "/t", "0"])
+        self.assertTrue(run.call_args.kwargs["check"])
+        timer.assert_called_once()
+
+    def test_windows_kiosk_launches_edge_with_a_dedicated_persistent_profile(self):
+        runtime = self.kiosk.KioskRuntime()
+        process = mock.Mock()
+        process.poll.return_value = None
+        with tempfile.TemporaryDirectory() as temp_dir:
+            profile = Path(temp_dir) / "EdgeProfile"
+            with mock.patch.object(self.kiosk, "IS_WINDOWS", True):
+                with mock.patch.object(self.kiosk, "PROFILE_ROOT", profile):
+                    with mock.patch.object(self.kiosk, "_find_edge", return_value="msedge.exe"):
+                        with mock.patch.object(self.kiosk, "_open_process", side_effect=lambda command, **_kwargs: (runtime.stop.set(), process)[1]) as open_process:
+                            with mock.patch.object(self.kiosk.subprocess, "run"):
+                                runtime.supervise_browser()
+            preferences = json.loads((profile / "Default" / "Preferences").read_text(encoding="utf-8"))
+            self.assertTrue(profile.is_dir())
+        command = open_process.call_args.args[0]
+        self.assertIn(f"--user-data-dir={profile}", command)
+        self.assertIn("--app=http://127.0.0.1:8765/", command)
+        self.assertIn("--start-fullscreen", command)
+        self.assertEqual(preferences["homepage"], "http://127.0.0.1:8765/")
 
     def test_peacock_test_endpoint_returns_launch_result_or_clear_error(self):
         server = self.kiosk.ThreadingHTTPServer(("127.0.0.1", 0), self.kiosk.DashboardHandler)

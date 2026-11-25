@@ -1,25 +1,27 @@
 # Streamline
 
-An easy-to-use streaming dashboard and lightweight Debian Live image for personal-use HP EliteDesk computers.
+An easy-to-use streaming dashboard for personal devices. Windows 11 is the current installation target.
 
 ## Build
 
 - `artifacts/streamline-dashboard` — full-screen dashboard for official streaming provider sites.
-- `streamline-os/README.md` — image-build prerequisites, first-use steps, and playback limits.
-- `streamline-os/build-dashboard.sh` builds and stages the dashboard for the Linux image.
-- `streamline-os/build-iso.sh` builds the image on Debian x86-64 with root privileges and Debian Live tools.
-- Generated bundles and ISO outputs are ignored by Git and deployment packaging.
+- `streamline-windows/README.md` — Windows setup, use, and support notes.
+- `streamline-windows/build-package.ps1` builds the Windows x64 setup archive with the dashboard and portable Python runtime.
+- `streamline-os/` contains the existing Ubuntu/Debian implementation and published v0.1.x packages. Keep those releases intact, but do not target new Ubuntu releases unless the user asks.
+- Generated Windows and Linux packages are ignored by Git and deployment packaging.
 
 ## Product
 
-- Boots to the Streamline dashboard in Firefox kiosk mode, with official links for major streaming providers.
-- Uses a dedicated Firefox profile so browser password saving stays on the user's device; the dashboard never sees credentials.
-- The Clear Login control erases the dedicated Firefox profile, including saved passwords, cookies, and site data, then starts a clean profile.
-- Uses NetworkManager for WPA2/WPA3-Enterprise (802.1X), including EAP-TLS, PEAP, and TTLS through the network settings UI.
-- Initial hardware target: HP EliteDesk computers with 7th-generation Intel Core i5 processors.
+- Opens the dashboard in a dedicated Microsoft Edge app window and starts automatically when the Windows account signs in.
+- Uses a separate Edge profile so saved service logins remain on the user's device; the dashboard never sees credentials.
+- The Clear Login control erases the dedicated profile, including saved passwords, cookies, and site data.
+- Wi-Fi setup opens Windows network settings, including enterprise Wi-Fi options.
+- Paired iPhones control pointer, click, media, volume, and dashboard navigation over the local network.
+- The first Windows package targets x64 Windows 11.
 
 ## Security and support boundaries
 
-- The dashboard must not collect or store provider credentials; sign-in happens only on official provider sites in Firefox.
+- The dashboard must not collect or store provider credentials; sign-in happens only on official provider sites in the dedicated browser.
 - Enterprise Wi-Fi passwords and certificates are configured by the owner; do not commit them to this project.
-- Test provider DRM playback and disk-encryption/install flows on the actual EliteDesk model before distribution.
+- The phone remote accepts only paired controls from a private local subnet. The Windows firewall rule must be limited to the local subnet.
+- Test provider DRM playback and the Windows install/remote-control flows on the target EliteDesk before distribution.
