@@ -19,13 +19,18 @@ $RequiredRelativePaths = @(
 )
 
 if ($RequiredRelativePaths | Where-Object { -not (Test-Path -LiteralPath (Join-Path $SourceRoot $_) -PathType Leaf) }) {
-    $Bundle = Get-ChildItem -LiteralPath $SourceRoot -Filter "Streamline-Windows-Setup-*-x64.zip" -File |
+    $Bundle = Get-ChildItem -LiteralPath $SourceRoot -Filter "StreamMedia-Windows-Setup-*-x64.zip" -File |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
     if (-not $Bundle) {
-        throw "Extract the Streamline setup ZIP beside this script, or run the script from its extracted folder."
+        $Bundle = Get-ChildItem -LiteralPath $SourceRoot -Filter "Streamline-Windows-Setup-*-x64.zip" -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
     }
-    $TemporarySource = Join-Path $env:TEMP ("Streamline-Setup-" + [guid]::NewGuid().ToString("N"))
+    if (-not $Bundle) {
+        throw "Extract the StreamMedia setup ZIP beside this script, or run the script from its extracted folder."
+    }
+    $TemporarySource = Join-Path $env:TEMP ("StreamMedia-Setup-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $TemporarySource -Force | Out-Null
     Expand-Archive -LiteralPath $Bundle.FullName -DestinationPath $TemporarySource -Force
     $SourceRoot = $TemporarySource
@@ -56,7 +61,7 @@ try {
     }
     Start-Sleep -Seconds 1
 } catch {
-    Write-Warning "Could not close every existing Streamline window. Close it manually before retrying the update."
+    Write-Warning "Could not close every existing StreamMedia window. Close it manually before retrying the update."
 }
 
 Copy-Item -Path (Join-Path $SourceRoot "*") -Destination $InstallRoot -Recurse -Force
@@ -65,20 +70,37 @@ if ($TemporarySource) {
 }
 
 $Shell = New-Object -ComObject WScript.Shell
-$StartupShortcut = Join-Path $StartupFolder "Streamline.lnk"
-if (Test-Path -LiteralPath $StartupShortcut) {
-    Remove-Item -LiteralPath $StartupShortcut -Force
+foreach ($StartupShortcut in @(
+    (Join-Path $StartupFolder "Streamline.lnk"),
+    (Join-Path $StartupFolder "StreamMedia.lnk")
+)) {
+    if (Test-Path -LiteralPath $StartupShortcut) {
+        Remove-Item -LiteralPath $StartupShortcut -Force
+    }
+}
+
+foreach ($LegacyShortcut in @(
+    (Join-Path $StartMenuFolder "Streamline.lnk"),
+    (Join-Path $DesktopFolder "Streamline.lnk")
+)) {
+    if (Test-Path -LiteralPath $LegacyShortcut) {
+        Remove-Item -LiteralPath $LegacyShortcut -Force
+    }
 }
 
 foreach ($ShortcutPath in @(
-    (Join-Path $StartMenuFolder "Streamline.lnk"),
-    (Join-Path $DesktopFolder "Streamline.lnk")
+    (Join-Path $StartMenuFolder "StreamMedia.lnk"),
+    (Join-Path $DesktopFolder "StreamMedia.lnk")
 )) {
     $Shortcut = $Shell.CreateShortcut($ShortcutPath)
     $Shortcut.TargetPath = $LaunchPath
     $Shortcut.Arguments = "`"$ScriptPath`""
     $Shortcut.WorkingDirectory = $InstallRoot
-    $Shortcut.Description = "Start the Streamline streaming dashboard"
+    $Shortcut.Description = "Start the StreamMedia streaming dashboard"
+    $IconPath = Join-Path $InstallRoot "web\favicon.ico"
+    if (Test-Path -LiteralPath $IconPath -PathType Leaf) {
+        $Shortcut.IconLocation = "$IconPath,0"
+    }
     $Shortcut.Save()
 }
 
@@ -101,7 +123,7 @@ if (-not $FirewallRule) {
 }
 
 Write-Host ""
-Write-Host "Streamline is installed. It will not start automatically."
+Write-Host "StreamMedia is installed. It will not start automatically."
 Write-Host "Launch it from the desktop or Start menu shortcut when you want to use it."
-Write-Host "To open Wi-Fi settings, use Settings in Streamline."
-Write-Host "To remove Streamline, run uninstall-streamline.ps1 from the installed folder."
+Write-Host "To open Wi-Fi settings, use Settings in StreamMedia."
+Write-Host "To remove StreamMedia, run uninstall-streamline.ps1 from the installed folder."

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Streamline Home Control",
+  "name": "StreamMedia Home Control",
   "version": "1.0.0",
   "description": "Adds a small home control over streaming sites.",
   "content_scripts": [

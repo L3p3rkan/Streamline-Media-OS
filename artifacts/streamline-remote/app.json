@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Streamline Remote",
+    "name": "StreamMedia Remote",
     "slug": "streamline-remote",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,7 +16,7 @@
       "bundleIdentifier": "com.streamline.media.remote",
       "supportsTablet": false,
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Streamline Remote connects to paired Streamline PCs on your local Wi-Fi.",
+        "NSLocalNetworkUsageDescription": "StreamMedia Remote connects to paired StreamMedia PCs on your local Wi-Fi.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -34,7 +34,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Streamline Remote uses the camera only to scan your PC's one-time pairing code."
+          "cameraPermission": "StreamMedia Remote uses the camera only to scan your PC's one-time pairing code."
         }
       ],
       "expo-secure-store"

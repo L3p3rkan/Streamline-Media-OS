@@ -67,7 +67,7 @@ export function PairScanner({ visible, busy, error, onScan, onClose }: PairScann
         <View style={styles.instructions}>
           <Text style={[styles.title, { color: colors.foreground }]}>Scan its QR code</Text>
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-            On the Streamline dashboard, open Settings and choose Remote control.
+            On the StreamMedia dashboard, open Settings and choose Remote control.
           </Text>
         </View>
 

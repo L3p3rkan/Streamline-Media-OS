@@ -408,7 +408,7 @@ class KioskRuntime:
                 continue
 
             if IS_WINDOWS:
-                print("streamline-kiosk: Edge closed; stopping Streamline instead of reopening the kiosk")
+                print("streamline-kiosk: Edge closed; stopping StreamMedia instead of reopening the kiosk")
                 self.stop.set()
                 if self.shutdown_callback is not None:
                     self.shutdown_callback()
@@ -497,7 +497,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if self.headers.get("Host") != f"{HOST}:{PORT}":
                 self._send_json(403, {"error": "Remote pairing details are available only on the local kiosk."})
             elif remote_control is None:
-                self._send_json(503, {"error": "Remote-control support is unavailable. Reinstall the Streamline update."})
+                self._send_json(503, {"error": "Remote-control support is unavailable. Reinstall the StreamMedia update."})
             else:
                 self._send_json(200, remote_control.pairing_info())
             return
@@ -654,7 +654,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     self._send_json(409, {"error": "Kiosk maintenance is in progress; try again when it finishes"})
                     return
                 if runtime.exit_requested.is_set():
-                    self._send_json(409, {"error": "Streamline is already exiting"})
+                    self._send_json(409, {"error": "StreamMedia is already exiting"})
                     return
                 if not IS_WINDOWS:
                     try:
@@ -664,9 +664,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         return
                 runtime.exit_requested.set()
             message = (
-                "Streamline will close. Start it again from the desktop or Start menu shortcut."
+                "StreamMedia will close. Start it again from the desktop or Start menu shortcut."
                 if IS_WINDOWS
-                else "Streamline will close and stay exited until the computer restarts."
+                else "StreamMedia will close and stay exited until the computer restarts."
             )
             self._send_json(
                 202,
@@ -706,7 +706,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Unexpected host"})
             return None
         if self.headers.get("Origin") != ALLOWED_ORIGIN:
-            self._send_json(403, {"error": "Request must come from the Streamline dashboard"})
+            self._send_json(403, {"error": "Request must come from the StreamMedia dashboard"})
             return None
         if self.headers.get_content_type() != "application/json":
             self._send_json(415, {"error": "Expected JSON"})

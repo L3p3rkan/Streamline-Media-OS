@@ -7,7 +7,7 @@ $WorkspaceRoot = Split-Path -Parent $PSScriptRoot
 $DistRoot = Join-Path $PSScriptRoot "dist"
 $StageRoot = Join-Path $DistRoot "Streamline"
 $PythonZip = Join-Path $DistRoot "python-3.12.10-embed-amd64.zip"
-$ZipName = "Streamline-Windows-Setup-$Version-x64.zip"
+$ZipName = "StreamMedia-Windows-Setup-$Version-x64.zip"
 $ZipPath = Join-Path $DistRoot $ZipName
 $DashboardDist = Join-Path $WorkspaceRoot "artifacts\streamline-dashboard\dist\public"
 

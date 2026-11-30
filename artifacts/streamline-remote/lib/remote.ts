@@ -33,10 +33,10 @@ export function parsePairingQr(data: string): PairingPayload {
   try {
     value = JSON.parse(data);
   } catch {
-    throw new Error('This is not a Streamline pairing code.');
+    throw new Error('This is not a StreamMedia pairing code.');
   }
   if (typeof value !== 'object' || value === null) {
-    throw new Error('This is not a Streamline pairing code.');
+    throw new Error('This is not a StreamMedia pairing code.');
   }
 
   const record = value as Record<string, unknown>;
@@ -48,7 +48,7 @@ export function parsePairingQr(data: string): PairingPayload {
     record.code.length < 8 ||
     record.code.length > 64
   ) {
-    throw new Error('This QR code is missing Streamline pairing details.');
+    throw new Error('This QR code is missing StreamMedia pairing details.');
   }
 
   let parsedUrl: URL;
@@ -64,7 +64,7 @@ export function parsePairingQr(data: string): PairingPayload {
     parsedUrl.username ||
     parsedUrl.password
   ) {
-    throw new Error('Pairing is limited to Streamline PCs on a private Wi-Fi network.');
+    throw new Error('Pairing is limited to StreamMedia PCs on a private Wi-Fi network.');
   }
 
   return {
@@ -81,7 +81,7 @@ async function readError(response: Response): Promise<string> {
   } catch {
     // Use a clear status message if the kiosk did not return JSON.
   }
-  return `The Streamline PC returned an error (${response.status}).`;
+  return `The StreamMedia PC returned an error (${response.status}).`;
 }
 
 export async function pairWithComputer(
@@ -109,7 +109,7 @@ export async function pairWithComputer(
     typeof result.token !== 'string' ||
     typeof result.computerName !== 'string'
   ) {
-    throw new Error('The Streamline PC returned an incomplete pairing response.');
+    throw new Error('The StreamMedia PC returned an incomplete pairing response.');
   }
   return {
     id: result.deviceId,

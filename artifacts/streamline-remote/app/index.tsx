@@ -144,7 +144,7 @@ function RemoteScreen({
           ? statusQuery.error.message
           : 'The PC did not confirm its control status.'
         : connected && !inputReady
-          ? 'Input access is not ready. Install the Streamline update, then sign out and back in.'
+          ? 'Input access is not ready. Install the StreamMedia update, then sign out and back in.'
           : '');
 
   useEffect(() => {
@@ -164,7 +164,7 @@ function RemoteScreen({
         if (!mounted) return;
         retryDelay = 1_000;
         lastPongAt = Date.now();
-        console.info('[Streamline Remote] WebSocket connected');
+        console.info('[StreamMedia Remote] WebSocket connected');
         setConnected(true);
         setStatusMessage('');
       };
@@ -185,7 +185,7 @@ function RemoteScreen({
         if (!mounted) return;
         setConnected(false);
         setStatusMessage('Connection lost. Reconnecting…');
-        console.warn('[Streamline Remote] WebSocket error');
+        console.warn('[StreamMedia Remote] WebSocket error');
         socket.close(4001, 'socket_error');
       };
       socket.onclose = (event) => {
@@ -193,7 +193,7 @@ function RemoteScreen({
         setConnected(false);
         const secondsSincePong = Math.round((Date.now() - lastPongAt) / 1_000);
         const reason = event.reason || (event.code === 1006 ? 'network_interruption' : 'no_reason');
-        console.warn('[Streamline Remote] WebSocket closed', {
+        console.warn('[StreamMedia Remote] WebSocket closed', {
           code: event.code,
           reason,
           wasClean: event.wasClean,
@@ -223,14 +223,14 @@ function RemoteScreen({
       const socket = socketRef.current;
       if (!socket || socket.readyState !== WebSocket.OPEN) return;
       if (Date.now() - lastPongAt > 45_000) {
-        console.warn('[Streamline Remote] Heartbeat timed out');
+        console.warn('[StreamMedia Remote] Heartbeat timed out');
         socket.close(4000, 'heartbeat_timeout');
         return;
       }
       try {
         socket.send(JSON.stringify({ type: 'ping' }));
       } catch {
-        console.warn('[Streamline Remote] Heartbeat send failed');
+        console.warn('[StreamMedia Remote] Heartbeat send failed');
         socket.close(4001, 'heartbeat_send_failed');
       }
     }, 15_000);
@@ -277,7 +277,7 @@ function RemoteScreen({
     try {
       socket.send(JSON.stringify({ type: 'move', dx, dy }));
     } catch {
-      console.warn('[Streamline Remote] Pointer send failed');
+      console.warn('[StreamMedia Remote] Pointer send failed');
       socket.close(4001, 'pointer_send_failed');
     }
   }, []);
@@ -289,7 +289,7 @@ function RemoteScreen({
     try {
       await sendRemoteAction(device, action);
       if (action === 'home') {
-        setStatusMessage('The Streamline dashboard is opening on your PC.');
+        setStatusMessage('The StreamMedia dashboard is opening on your PC.');
       }
       if (action === 'playPause' || action === 'click') {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -378,7 +378,7 @@ function RemoteScreen({
         />
       </View>
       <Text style={[styles.footerHint, { color: colors.mutedForeground }]}>
-        Tap the pad to click. The Dashboard button returns Streamline to its dashboard.
+        Tap the pad to click. The Dashboard button returns StreamMedia to its dashboard.
       </Text>
     </View>
   );
@@ -494,7 +494,7 @@ export default function RemoteHomeScreen() {
         <View style={styles.brand}>
           <Image source={require('../assets/images/icon.png')} style={styles.brandIcon} />
           <View>
-            <Text style={[styles.brandName, { color: colors.foreground }]}>Streamline</Text>
+            <Text style={[styles.brandName, { color: colors.foreground }]}>StreamMedia</Text>
             <Text style={[styles.brandLabel, { color: colors.mutedForeground }]}>REMOTE</Text>
           </View>
         </View>
@@ -502,7 +502,7 @@ export default function RemoteHomeScreen() {
         <View style={styles.homeHeading}>
           <Text style={[styles.pageTitle, { color: colors.foreground }]}>Your PCs</Text>
           <Text style={[styles.pageSubtitle, { color: colors.mutedForeground }]}>
-            Pair each Streamline computer once. Choose one to control it on your local Wi-Fi.
+            Pair each StreamMedia computer once. Choose one to control it on your local Wi-Fi.
           </Text>
         </View>
 
@@ -529,7 +529,7 @@ export default function RemoteHomeScreen() {
                 </View>
                 <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No PCs paired yet</Text>
                 <Text style={[styles.emptyCopy, { color: colors.mutedForeground }]}>
-                  Open Settings on a Streamline PC and scan its one-time QR code.
+                  Open Settings on a StreamMedia PC and scan its one-time QR code.
                 </Text>
               </View>
             ) : (
@@ -558,7 +558,7 @@ export default function RemoteHomeScreen() {
               ]}
             >
               <Feather name="plus" size={19} color={colors.primaryForeground} />
-              <Text style={[styles.pairButtonText, { color: colors.primaryForeground }]}>Pair a Streamline PC</Text>
+              <Text style={[styles.pairButtonText, { color: colors.primaryForeground }]}>Pair a StreamMedia PC</Text>
             </Pressable>
           </>
         )}

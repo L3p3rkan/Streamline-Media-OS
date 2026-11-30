@@ -176,9 +176,9 @@ function useRemoteNavigation() {
 function Header() {
   return (
     <header className="topbar">
-      <Link href="/" className="brand" aria-label="Streamline home" data-testid="link-streamline-home">
+      <Link href="/" className="brand" aria-label="StreamMedia home" data-testid="link-streamline-home">
         <span className="brand-mark" aria-hidden="true"><span>↗</span></span>
-        <span className="brand-name">stream<span>line</span></span>
+        <span className="brand-name">StreamMedia</span>
       </Link>
       <div className="top-actions">
         <span className="system-note">Personal media PC</span>
@@ -223,7 +223,7 @@ function PowerDialog({
       <section className="confirm-dialog power-dialog" role="dialog" aria-modal="true" aria-labelledby="power-title" aria-describedby="power-copy" data-testid="dialog-power-options">
         <div className="panel-overline">Computer controls</div>
         <h2 id="power-title">Power options</h2>
-        <p id="power-copy">Power off shuts down the computer. Restart starts it again. Quit Streamline closes the kiosk without deleting saved logins. Open it again from the desktop or Start menu shortcut.</p>
+        <p id="power-copy">Power off shuts down the computer. Restart starts it again. Quit StreamMedia closes the kiosk without deleting saved logins. Open it again from the desktop or Start menu shortcut.</p>
         {!kiosk && (
           <div className="unavailable" role="status">
             Power controls work only on the locally installed kiosk, not in this hosted preview.
@@ -239,7 +239,7 @@ function PowerDialog({
             <Power size={15} /> Power Off
           </button>
           <button type="button" className="restart-button" data-testid="button-dialog-exit" onClick={() => onAction('exit')} disabled={!kiosk || busy}>
-            <LogOut size={15} /> Quit Streamline
+            <LogOut size={15} /> Quit StreamMedia
           </button>
         </div>
       </section>
@@ -259,7 +259,7 @@ function PowerControls() {
   };
 
   const requestPowerAction = async (action: PowerAction) => {
-    const label = action === 'poweroff' ? 'Power off' : action === 'reboot' ? 'Restart' : 'Quit Streamline';
+    const label = action === 'poweroff' ? 'Power off' : action === 'reboot' ? 'Restart' : 'Quit StreamMedia';
     const exiting = action === 'exit';
     setPendingAction(action);
     setMessage(`Requesting ${label.toLowerCase()}…`);
@@ -273,7 +273,7 @@ function PowerControls() {
       if (!response.ok || result.accepted !== true) {
         throw new Error(result.error || `The ${label.toLowerCase()} request was not accepted.`);
       }
-      setMessage(exiting ? 'Exit accepted. Closing Streamline…' : `${label} request accepted. Waiting for the computer…`);
+      setMessage(exiting ? 'Exit accepted. Closing StreamMedia…' : `${label} request accepted. Waiting for the computer…`);
 
       for (let attempt = 0; attempt < 8; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 750));
@@ -287,14 +287,14 @@ function PowerControls() {
           }
         } catch {
           setMessage(exiting
-            ? 'Streamline closed. Launch it again from the desktop or Start menu shortcut.'
+            ? 'StreamMedia closed. Launch it again from the desktop or Start menu shortcut.'
             : `The computer stopped responding after the ${label.toLowerCase()} request. It may be shutting down.`);
           setPendingAction(null);
           return;
         }
       }
       setMessage(exiting
-        ? 'The exit was accepted, but Streamline is still responding. Try the exit action again.'
+        ? 'The exit was accepted, but StreamMedia is still responding. Try the exit action again.'
         : `${label} was accepted, but the computer is still responding. Check its power permissions or shutdown blockers.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : `Could not request ${label.toLowerCase()}.`);
@@ -374,7 +374,7 @@ function Home({ orderedServices }: { orderedServices: StreamingService[] }) {
           </div>
         </section>
         <footer className="bottom-row">
-          <span className="security-note" data-testid="text-password-safety"><ShieldCheck size={15} /> Sign-ins stay in the kiosk browser. Streamline never asks for them.</span>
+          <span className="security-note" data-testid="text-password-safety"><ShieldCheck size={15} /> Sign-ins stay in the kiosk browser. StreamMedia never asks for them.</span>
           <span className="key-hint">Remote: arrows move · OK selects · Back one page · Dashboard button returns home</span>
         </footer>
       </main>
@@ -530,7 +530,7 @@ function Settings({
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || 'The Wi-Fi settings could not be opened.');
-      setWifiMessage('Wi-Fi settings opened. Connect to your network there, then return to Streamline.');
+      setWifiMessage('Wi-Fi settings opened. Connect to your network there, then return to StreamMedia.');
     } catch (error) {
       setWifiMessage(error instanceof Error ? error.message : 'Could not open the system Wi-Fi settings.');
     } finally {
@@ -592,7 +592,7 @@ function Settings({
         type: 'streamline-pair',
         url: remoteControl.url,
         code: remoteControl.code,
-        name: remoteControl.computerName || 'Streamline PC',
+        name: remoteControl.computerName || 'StreamMedia PC',
       })
     : '';
 
@@ -609,7 +609,7 @@ function Settings({
           <section className="settings-panel reveal delay-1" aria-labelledby="browser-title">
             <div className="panel-overline">How sign-in works</div>
           <h2 id="browser-title">Your browser keeps the passwords</h2>
-            <p>Streamline only opens services. It never asks for, collects, or stores usernames or passwords.</p>
+            <p>StreamMedia only opens services. It never asks for, collects, or stores usernames or passwords.</p>
             <div className="profile-state">
               <span className="state-dot" aria-hidden="true" />
               <span className="state-copy"><strong>Private to this browser profile</strong><span>Your browser may offer to save your sign-in after you log in on a service’s official site.</span></span>
@@ -639,13 +639,13 @@ function Settings({
               </button>
             )}
             {message && <div className="inline-status" role="status" data-testid="status-clear-result">{message}</div>}
-            <div className="warning-box"><TriangleAlert size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />Clearing affects every saved sign-in in the kiosk profile. Streamline does not store a separate copy.</div>
+            <div className="warning-box"><TriangleAlert size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />Clearing affects every saved sign-in in the kiosk profile. StreamMedia does not store a separate copy.</div>
           </section>
         </div>
         <section className="settings-panel network-panel reveal delay-2" aria-labelledby="wifi-title">
           <div className="panel-overline">Network</div>
           <h2 id="wifi-title">Wi-Fi setup</h2>
-          <p>Open your computer’s Wi-Fi settings to join a home or university network. Your operating system handles the connection and enterprise sign-in; Streamline never receives or saves your Wi-Fi password.</p>
+          <p>Open your computer’s Wi-Fi settings to join a home or university network. Your operating system handles the connection and enterprise sign-in; StreamMedia never receives or saves your Wi-Fi password.</p>
           {!kiosk || checkingHelper || !status.helperAvailable || !status.wifiSettingsAvailable ? (
             <div className="unavailable" role="status" data-testid="status-wifi-unavailable">
               <CircleHelp size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
@@ -673,7 +673,7 @@ function Settings({
         <section className="settings-panel remote-panel reveal delay-2" aria-labelledby="remote-title">
           <div className="panel-overline">Phone remote</div>
           <h2 id="remote-title">Pair an iPhone</h2>
-          <p>Scan this one-time QR code in Streamline Remote to control the pointer, playback, volume, and dashboard from your phone.</p>
+          <p>Scan this one-time QR code in StreamMedia Remote to control the pointer, playback, volume, and dashboard from your phone.</p>
           {!kiosk || checkingHelper || !status.helperAvailable ? (
             <div className="unavailable" role="status" data-testid="status-remote-unavailable">
               <CircleHelp size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
@@ -713,12 +713,12 @@ function Settings({
                     <strong>{remoteControl.inputReady ? 'Pointer access ready' : 'Pointer access not ready'}</strong>
                     <span>{remoteControl.inputReady
                       ? 'This PC can receive pointer and media controls.'
-                      : 'Install the Streamline update, then restart the app so local input access is available.'}</span>
+                      : 'Install the StreamMedia update, then restart the app so local input access is available.'}</span>
                   </span>
                 </div>
                 <p className="remote-network-note">
                   Keep both devices on the same trusted Wi-Fi. Some university networks block device-to-device traffic.
-                  Control traffic stays on your local network; it is not relayed through Streamline. The session is not end-to-end encrypted, so use only a network approved for local control.
+                  Control traffic stays on your local network; it is not relayed through StreamMedia. The session is not end-to-end encrypted, so use only a network approved for local control.
                 </p>
                 <button
                   className="clear-button remote-refresh"

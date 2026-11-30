@@ -20,8 +20,8 @@
 
     const button = document.createElement("button");
     button.type = "button";
-    button.setAttribute("aria-label", "Return to Streamline dashboard");
-    button.title = "Return to Streamline";
+    button.setAttribute("aria-label", "Return to StreamMedia dashboard");
+    button.title = "Return to StreamMedia";
     button.innerHTML = `
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="m3.5 10.7 8.5-7 8.5 7"></path>
