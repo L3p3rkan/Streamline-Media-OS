@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, CircleHelp, LockKeyhole, LogOut, Power, QrCode, RotateCcw, Settings2, ShieldCheck, Smartphone, Trash2, TriangleAlert, Wifi } from 'lucide-react';
 import { Link, Route, Switch, useLocation } from 'wouter';
 import { QRCodeSVG } from 'qrcode.react';
+import { HdPlaybackCheck } from './components/HdPlaybackCheck';
 
 type StreamingService = { id: string; name: string; url: string; category: string };
 type KioskStatus = { helperAvailable: boolean; clearing: boolean; clearError?: string | null; wifiSettingsAvailable?: boolean };
@@ -719,6 +720,7 @@ function Settings({
           )}
           {peacockTestMessage && <div className="inline-status" role="status" data-testid="status-peacock-test-result">{peacockTestMessage}</div>}
         </section>
+        <HdPlaybackCheck />
         <section className="settings-panel remote-panel reveal delay-2" aria-labelledby="remote-title">
           <div className="panel-overline">Phone remote</div>
           <h2 id="remote-title">Pair an iPhone</h2>
