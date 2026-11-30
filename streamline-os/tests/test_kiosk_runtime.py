@@ -249,6 +249,7 @@ class KioskRuntimeTests(unittest.TestCase):
             server.server_close()
             server_thread.join(timeout=3)
 
+    @unittest.skipIf(os.name == "nt", "Linux exit-marker behavior is tested on Linux runners.")
     def test_linux_exit_request_sets_marker_and_stops_runtime(self):
         server = self.kiosk.ThreadingHTTPServer(("127.0.0.1", 0), self.kiosk.DashboardHandler)
         server.daemon_threads = True
