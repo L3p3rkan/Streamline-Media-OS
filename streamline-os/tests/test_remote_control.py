@@ -171,10 +171,8 @@ class RemoteControlTests(unittest.TestCase):
             (REMOTE.WindowsInput.VK_VOLUME_UP, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
             (REMOTE.WindowsInput.VK_VOLUME_DOWN, 0, 0, 0),
             (REMOTE.WindowsInput.VK_VOLUME_DOWN, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
-            (REMOTE.WindowsInput.VK_MENU, 0, 0, 0),
-            (REMOTE.WindowsInput.VK_HOME, 0, 0, 0),
-            (REMOTE.WindowsInput.VK_HOME, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
-            (REMOTE.WindowsInput.VK_MENU, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
+            (REMOTE.WindowsInput.VK_F13, 0, 0, 0),
+            (REMOTE.WindowsInput.VK_F13, 0, REMOTE.WindowsInput.KEYEVENTF_KEYUP, 0),
         ])
 
     @unittest.skipUnless(os.name == "nt", "Windows input dispatch is tested on Windows runners.")

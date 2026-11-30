@@ -132,7 +132,7 @@ function useRemoteNavigation() {
         }
         return;
       }
-      if (event.key === 'Home' && !dialogOpen) {
+      if ((event.key === 'Home' || event.key === 'F13' || event.code === 'F13') && !dialogOpen) {
         event.preventDefault();
         setLocation('/');
         window.setTimeout(() => document.querySelector<HTMLElement>('[data-service-card]')?.focus(), 50);
@@ -375,7 +375,7 @@ function Home({ orderedServices }: { orderedServices: StreamingService[] }) {
         </section>
         <footer className="bottom-row">
           <span className="security-note" data-testid="text-password-safety"><ShieldCheck size={15} /> Sign-ins stay in the kiosk browser. Streamline never asks for them.</span>
-          <span className="key-hint">Remote: arrows move · OK selects · Back one page · Top-center circle returns home</span>
+          <span className="key-hint">Remote: arrows move · OK selects · Back one page · Dashboard button returns home</span>
         </footer>
       </main>
     </div>

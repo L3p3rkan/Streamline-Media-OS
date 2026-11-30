@@ -23,19 +23,24 @@ button {
   background: rgba(0, 63, 92, 0.96);
   color: #fff;
   cursor: pointer;
-  opacity: 0.16;
-  pointer-events: auto;
+  opacity: 0;
+  pointer-events: none;
   transition: opacity 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  transform: translateY(-8px);
+  visibility: hidden;
   -webkit-tap-highlight-color: transparent;
 }
 
+:host([data-visible="true"]) button,
 button:hover,
 button:focus-visible {
   opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1.06);
+  visibility: visible;
   outline: 2px solid #f2b819;
   outline-offset: 2px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.36);
-  transform: scale(1.06);
 }
 
 button:active {

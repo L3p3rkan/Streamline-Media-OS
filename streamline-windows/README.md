@@ -19,7 +19,7 @@ The installer uses the Edge already included with Windows 11. **Settings → Wi-
 
 Use **Settings → Clear login data** to erase the kiosk browser profile and saved service sign-ins. Use **Power → Quit Streamline** or close the kiosk window to stop the app; launch it again from the desktop or Start menu when you want to use it. This does not remove saved logins. To uninstall, run `uninstall-streamline.ps1` from the installed Streamline folder. It removes the shortcuts and firewall rule, but does not erase saved browser data or the program folder; clear login data first if you want to remove it, then delete the program folder manually.
 
-While a streaming site is open, move the pointer to the top center to reveal the small circular home control. Click it to return to the Streamline dashboard.
+While a streaming site is open, move the pointer to the top edge to reveal the circular home control, then click it to return to the dashboard. The Dashboard button in Streamline Remote returns immediately without showing the circle.
 
 ## Phone remote
 

@@ -378,7 +378,7 @@ function RemoteScreen({
         />
       </View>
       <Text style={[styles.footerHint, { color: colors.mutedForeground }]}>
-        Tap the pad to click. The Dashboard button returns Firefox to Streamline.
+        Tap the pad to click. The Dashboard button returns Streamline to its dashboard.
       </Text>
     </View>
   );

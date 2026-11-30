@@ -46,8 +46,7 @@ class WindowsInput:
     MOUSEEVENTF_LEFTDOWN = 0x0002
     MOUSEEVENTF_LEFTUP = 0x0004
     KEYEVENTF_KEYUP = 0x0002
-    VK_MENU = 0x12
-    VK_HOME = 0x24
+    VK_F13 = 0x7C
     VK_MEDIA_PLAY_PAUSE = 0xB3
     VK_VOLUME_UP = 0xAF
     VK_VOLUME_DOWN = 0xAE
@@ -77,11 +76,7 @@ class WindowsInput:
         elif action == "volumeDown":
             self._tap_key(self.VK_VOLUME_DOWN)
         elif action == "home":
-            self.user32.keybd_event(self.VK_MENU, 0, 0, 0)
-            try:
-                self._tap_key(self.VK_HOME)
-            finally:
-                self.user32.keybd_event(self.VK_MENU, 0, self.KEYEVENTF_KEYUP, 0)
+            self._tap_key(self.VK_F13)
 
 
 def _read_windows_private_networks() -> tuple[ipaddress.IPv4Network, ...]:
