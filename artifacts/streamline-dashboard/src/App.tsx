@@ -223,7 +223,7 @@ function PowerDialog({
       <section className="confirm-dialog power-dialog" role="dialog" aria-modal="true" aria-labelledby="power-title" aria-describedby="power-copy" data-testid="dialog-power-options">
         <div className="panel-overline">Computer controls</div>
         <h2 id="power-title">Power options</h2>
-        <p id="power-copy">Power off shuts down the computer. Restart starts it again. Exit Streamline closes the kiosk until the next restart without removing saved logins.</p>
+        <p id="power-copy">Power off shuts down the computer. Restart starts it again. Quit Streamline closes the kiosk without deleting saved logins. Open it again from the desktop or Start menu shortcut.</p>
         {!kiosk && (
           <div className="unavailable" role="status">
             Power controls work only on the locally installed kiosk, not in this hosted preview.
@@ -239,7 +239,7 @@ function PowerDialog({
             <Power size={15} /> Power Off
           </button>
           <button type="button" className="restart-button" data-testid="button-dialog-exit" onClick={() => onAction('exit')} disabled={!kiosk || busy}>
-            <LogOut size={15} /> Exit Streamline
+            <LogOut size={15} /> Quit Streamline
           </button>
         </div>
       </section>
@@ -259,7 +259,7 @@ function PowerControls() {
   };
 
   const requestPowerAction = async (action: PowerAction) => {
-    const label = action === 'poweroff' ? 'Power off' : action === 'reboot' ? 'Restart' : 'Exit Streamline';
+    const label = action === 'poweroff' ? 'Power off' : action === 'reboot' ? 'Restart' : 'Quit Streamline';
     const exiting = action === 'exit';
     setPendingAction(action);
     setMessage(`Requesting ${label.toLowerCase()}…`);
@@ -287,7 +287,7 @@ function PowerControls() {
           }
         } catch {
           setMessage(exiting
-            ? 'Streamline closed. It will start again when the computer restarts.'
+            ? 'Streamline closed. Launch it again from the desktop or Start menu shortcut.'
             : `The computer stopped responding after the ${label.toLowerCase()} request. It may be shutting down.`);
           setPendingAction(null);
           return;

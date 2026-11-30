@@ -2,8 +2,9 @@ $ErrorActionPreference = "Stop"
 $InstallRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $StartupShortcut = Join-Path ([Environment]::GetFolderPath("Startup")) "Streamline.lnk"
 $StartMenuShortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Streamline.lnk"
+$DesktopShortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Streamline.lnk"
 
-foreach ($ShortcutPath in @($StartupShortcut, $StartMenuShortcut)) {
+foreach ($ShortcutPath in @($StartupShortcut, $StartMenuShortcut, $DesktopShortcut)) {
     if (Test-Path -LiteralPath $ShortcutPath) {
         Remove-Item -LiteralPath $ShortcutPath -Force
     }

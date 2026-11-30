@@ -4,6 +4,7 @@ $SourceRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $InstallRoot = Join-Path $env:LOCALAPPDATA "Programs\Streamline"
 $StartupFolder = [Environment]::GetFolderPath("Startup")
 $StartMenuFolder = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+$DesktopFolder = [Environment]::GetFolderPath("Desktop")
 $LaunchPath = Join-Path $InstallRoot "python\pythonw.exe"
 $ScriptPath = Join-Path $InstallRoot "streamline-kiosk.py"
 $TemporarySource = $null
@@ -61,9 +62,14 @@ if ($TemporarySource) {
 }
 
 $Shell = New-Object -ComObject WScript.Shell
+$StartupShortcut = Join-Path $StartupFolder "Streamline.lnk"
+if (Test-Path -LiteralPath $StartupShortcut) {
+    Remove-Item -LiteralPath $StartupShortcut -Force
+}
+
 foreach ($ShortcutPath in @(
-    (Join-Path $StartupFolder "Streamline.lnk"),
-    (Join-Path $StartMenuFolder "Streamline.lnk")
+    (Join-Path $StartMenuFolder "Streamline.lnk"),
+    (Join-Path $DesktopFolder "Streamline.lnk")
 )) {
     $Shortcut = $Shell.CreateShortcut($ShortcutPath)
     $Shortcut.TargetPath = $LaunchPath
@@ -91,9 +97,8 @@ if (-not $FirewallRule) {
     }
 }
 
-Start-Process -FilePath $LaunchPath -ArgumentList "`"$ScriptPath`"" -WorkingDirectory $InstallRoot
-
 Write-Host ""
-Write-Host "Streamline is installed and will start when this Windows account signs in."
+Write-Host "Streamline is installed. It will not start automatically."
+Write-Host "Launch it from the desktop or Start menu shortcut when you want to use it."
 Write-Host "To open Wi-Fi settings, use Settings in Streamline."
 Write-Host "To remove Streamline, run uninstall-streamline.ps1 from the installed folder."

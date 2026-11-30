@@ -735,17 +735,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 if runtime.exit_requested.is_set():
                     self._send_json(409, {"error": "Streamline is already exiting"})
                     return
-                try:
-                    _mark_exit_until_reboot()
-                except (OSError, RuntimeError) as error:
-                    self._send_json(503, {"error": f"Could not save the exit-until-restart state: {error}"})
-                    return
+                if not IS_WINDOWS:
+                    try:
+                        _mark_exit_until_reboot()
+                    except (OSError, RuntimeError) as error:
+                        self._send_json(503, {"error": f"Could not save the exit-until-restart state: {error}"})
+                        return
                 runtime.exit_requested.set()
+            message = (
+                "Streamline will close. Start it again from the desktop or Start menu shortcut."
+                if IS_WINDOWS
+                else "Streamline will close and stay exited until the computer restarts."
+            )
             self._send_json(
                 202,
                 {
                     "accepted": True,
-                    "message": "Streamline will close and stay exited until the computer restarts.",
+                    "message": message,
                 },
             )
             timer = threading.Timer(0.75, runtime.exit_streamline)
@@ -803,13 +809,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    try:
-        if _exit_requested_until_reboot():
-            print("streamline-kiosk: exited by user; it will start again after the next reboot")
+    if not IS_WINDOWS:
+        try:
+            if _exit_requested_until_reboot():
+                print("streamline-kiosk: exited by user; it will start again after the next reboot")
+                return
+        except RuntimeError as error:
+            print(f"streamline-kiosk: cannot check exit-until-reboot state: {error}", file=sys.stderr)
             return
-    except RuntimeError as error:
-        print(f"streamline-kiosk: cannot check exit-until-reboot state: {error}", file=sys.stderr)
-        return
 
     _migrate_profile(LEGACY_PROFILE_ROOT, PROFILE_ROOT)
     PROFILE_ROOT.mkdir(parents=True, exist_ok=True)

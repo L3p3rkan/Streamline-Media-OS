@@ -216,7 +216,7 @@ class KioskRuntimeTests(unittest.TestCase):
             server.server_close()
             server_thread.join(timeout=3)
 
-    def test_local_exit_request_sets_marker_and_stops_runtime(self):
+    def test_linux_exit_request_sets_marker_and_stops_runtime(self):
         server = self.kiosk.ThreadingHTTPServer(("127.0.0.1", 0), self.kiosk.DashboardHandler)
         server.daemon_threads = True
         server_thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -226,30 +226,66 @@ class KioskRuntimeTests(unittest.TestCase):
         timer_patcher = mock.patch.object(self.kiosk.threading, "Timer")
 
         try:
-            with mock.patch.object(self.kiosk, "_mark_exit_until_reboot") as mark_exit:
-                with timer_patcher as timer:
-                    request = urllib.request.Request(
-                        f"http://127.0.0.1:{server.server_port}/api/exit-application",
-                        data=json.dumps({}).encode("utf-8"),
-                        headers={
-                            "Host": f"{self.kiosk.HOST}:{self.kiosk.PORT}",
-                            "Origin": self.kiosk.ALLOWED_ORIGIN,
-                            "Content-Type": "application/json",
-                        },
-                        method="POST",
-                    )
-                    with urllib.request.urlopen(request, timeout=3) as response:
-                        payload = json.loads(response.read())
-                        self.assertEqual(response.status, 202)
-                    self.assertTrue(payload["accepted"])
-                    self.assertTrue(self.kiosk.runtime.exit_requested.is_set())
-                    mark_exit.assert_called_once_with()
-                    timer.assert_called_once_with(0.75, self.kiosk.runtime.exit_streamline)
-                    timer.return_value.start.assert_called_once_with()
+            with mock.patch.object(self.kiosk, "IS_WINDOWS", False):
+                with mock.patch.object(self.kiosk, "_mark_exit_until_reboot") as mark_exit:
+                    with timer_patcher as timer:
+                        request = urllib.request.Request(
+                            f"http://127.0.0.1:{server.server_port}/api/exit-application",
+                            data=json.dumps({}).encode("utf-8"),
+                            headers={
+                                "Host": f"{self.kiosk.HOST}:{self.kiosk.PORT}",
+                                "Origin": self.kiosk.ALLOWED_ORIGIN,
+                                "Content-Type": "application/json",
+                            },
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(request, timeout=3) as response:
+                            payload = json.loads(response.read())
+                            self.assertEqual(response.status, 202)
+                        self.assertTrue(payload["accepted"])
+                        self.assertTrue(self.kiosk.runtime.exit_requested.is_set())
+                        mark_exit.assert_called_once_with()
+                        timer.assert_called_once_with(0.75, self.kiosk.runtime.exit_streamline)
+                        timer.return_value.start.assert_called_once_with()
 
             self.kiosk.runtime.exit_streamline()
             self.assertTrue(self.kiosk.runtime.stop.is_set())
             shutdown_callback.assert_called_once_with()
+        finally:
+            server.shutdown()
+            server.server_close()
+            server_thread.join(timeout=3)
+
+    def test_windows_exit_request_closes_without_reboot_marker(self):
+        server = self.kiosk.ThreadingHTTPServer(("127.0.0.1", 0), self.kiosk.DashboardHandler)
+        server.daemon_threads = True
+        server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        server_thread.start()
+        self.kiosk.runtime.shutdown_callback = mock.Mock()
+
+        try:
+            with mock.patch.object(self.kiosk, "IS_WINDOWS", True):
+                with mock.patch.object(self.kiosk, "_mark_exit_until_reboot") as mark_exit:
+                    with mock.patch.object(self.kiosk.threading, "Timer") as timer:
+                        request = urllib.request.Request(
+                            f"http://127.0.0.1:{server.server_port}/api/exit-application",
+                            data=json.dumps({}).encode("utf-8"),
+                            headers={
+                                "Host": f"{self.kiosk.HOST}:{self.kiosk.PORT}",
+                                "Origin": self.kiosk.ALLOWED_ORIGIN,
+                                "Content-Type": "application/json",
+                            },
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(request, timeout=3) as response:
+                            payload = json.loads(response.read())
+                            self.assertEqual(response.status, 202)
+                        self.assertTrue(payload["accepted"])
+                        self.assertIn("desktop or Start menu shortcut", payload["message"])
+                        self.assertTrue(self.kiosk.runtime.exit_requested.is_set())
+                        mark_exit.assert_not_called()
+                        timer.assert_called_once_with(0.75, self.kiosk.runtime.exit_streamline)
+                        timer.return_value.start.assert_called_once_with()
         finally:
             server.shutdown()
             server.server_close()
