@@ -476,9 +476,19 @@ class KioskRuntime:
                 self._terminate_browser()
                 return
 
-            if not self.clear_profile.is_set():
+            if self.clear_profile.is_set():
                 self.browser_process = None
-                time.sleep(1)
+                continue
+
+            if IS_WINDOWS:
+                print("streamline-kiosk: Edge closed; stopping Streamline instead of reopening the kiosk")
+                self.stop.set()
+                if self.shutdown_callback is not None:
+                    self.shutdown_callback()
+                return
+
+            self.browser_process = None
+            time.sleep(1)
 
     def _terminate_browser(self) -> None:
         process = self.browser_process

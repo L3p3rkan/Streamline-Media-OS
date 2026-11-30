@@ -180,6 +180,24 @@ class KioskRuntimeTests(unittest.TestCase):
         self.assertIn("--start-fullscreen", command)
         self.assertEqual(preferences["homepage"], "http://127.0.0.1:8765/")
 
+    def test_windows_edge_close_stops_kiosk_without_opening_another_window(self):
+        runtime = self.kiosk.KioskRuntime()
+        process = mock.Mock()
+        process.poll.return_value = 0
+        shutdown_callback = mock.Mock()
+        runtime.shutdown_callback = shutdown_callback
+        with tempfile.TemporaryDirectory() as temp_dir:
+            profile = Path(temp_dir) / "EdgeProfile"
+            with mock.patch.object(self.kiosk, "IS_WINDOWS", True):
+                with mock.patch.object(self.kiosk, "PROFILE_ROOT", profile):
+                    with mock.patch.object(self.kiosk, "_find_edge", return_value="msedge.exe"):
+                        with mock.patch.object(self.kiosk, "_open_process", return_value=process) as open_process:
+                            runtime.supervise_browser()
+
+        self.assertTrue(runtime.stop.is_set())
+        self.assertEqual(open_process.call_count, 1)
+        shutdown_callback.assert_called_once_with()
+
     def test_peacock_test_endpoint_returns_launch_result_or_clear_error(self):
         server = self.kiosk.ThreadingHTTPServer(("127.0.0.1", 0), self.kiosk.DashboardHandler)
         server.daemon_threads = True

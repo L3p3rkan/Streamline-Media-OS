@@ -17,7 +17,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-streamline.ps1
 
 The installer uses the Edge already included with Windows 11. **Settings → Wi-Fi setup** opens Windows' network settings, including enterprise Wi-Fi sign-in. The kiosk profile and phone pairings are stored under your Windows user profile and are not removed by application updates.
 
-Use **Settings → Clear login data** to erase the kiosk browser profile and saved service sign-ins. Use **Power → Quit Streamline** to close the kiosk; launch it again from the desktop or Start menu when you want to use it. This does not remove saved logins. To uninstall, run `uninstall-streamline.ps1` from the installed Streamline folder. It removes the shortcuts and firewall rule, but does not erase saved browser data or the program folder; clear login data first if you want to remove it, then delete the program folder manually.
+Use **Settings → Clear login data** to erase the kiosk browser profile and saved service sign-ins. Use **Power → Quit Streamline** or close the kiosk window to stop the app; launch it again from the desktop or Start menu when you want to use it. This does not remove saved logins. To uninstall, run `uninstall-streamline.ps1` from the installed Streamline folder. It removes the shortcuts and firewall rule, but does not erase saved browser data or the program folder; clear login data first if you want to remove it, then delete the program folder manually.
 
 ## Phone remote
 
