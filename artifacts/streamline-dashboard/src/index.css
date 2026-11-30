@@ -208,20 +208,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--acid); outline-
 .clear-button:disabled { opacity: .55; cursor: not-allowed; }
 .unavailable { margin-top: 17px; padding: 13px 14px; border: 1px solid rgba(60,180,229,.42); border-radius: 8px; background: rgba(60,180,229,.12); color: #f7f8f9; font-size: 11px; line-height: 1.65; }
 .inline-status { margin-top: 12px; color: #3CB4E5; font-size: 12px; line-height: 1.6; }
-.hd-check-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 18px; }
-.hd-check-local-note { margin-top: 15px; }
-.hd-check-updated { color: var(--muted); font: 10px var(--app-font-mono); }
-.hd-check-button { margin-top: 0; flex: 0 0 auto; }
-.hd-check-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; margin-top: 16px; }
-.hd-check-card { min-width: 0; display: grid; align-content: start; gap: 7px; padding: 13px; border: 1px solid rgba(147,149,152,.34); border-radius: 8px; background: rgba(255,255,255,.045); }
-.hd-check-card strong { color: var(--ink); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.hd-check-card span { color: var(--muted); font-size: 10px; line-height: 1.55; }
-.hd-check-card-heading { display: flex; align-items: center; gap: 7px; color: var(--mint); font: 10px var(--app-font-mono); text-transform: uppercase; letter-spacing: .04em; }
-.hd-check-guidance { margin-top: 16px; padding: 14px; border-left: 2px solid var(--acid); background: rgba(254,217,37,.08); color: var(--ink); font-size: 11px; line-height: 1.65; }
-.hd-check-guidance strong { display: block; margin-bottom: 5px; font-size: 12px; }
-.hd-check-guidance ul { margin: 9px 0; padding-left: 18px; color: var(--muted); }
-.hd-check-guidance li + li { margin-top: 6px; }
-.hd-check-guidance p { font-size: 11px; }
 .modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(5,11,9,.78); z-index: 20; }
 .confirm-dialog { width: min(460px, 100%); padding: 28px; background: #4D4D4F; border: 1px solid rgba(147,149,152,.5); border-radius: 14px; box-shadow: 0 25px 80px rgba(0,0,0,.4); }
 .confirm-dialog h2 { margin: 12px 0 10px; font-size: 23px; letter-spacing: -.05em; }
@@ -256,8 +242,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--acid); outline-
   .service-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .service-card { min-height: 155px; }
   .settings-layout { grid-template-columns: 1fr; }
-  .hd-check-toolbar { align-items: flex-start; flex-direction: column; }
-  .hd-check-button { margin-top: 8px; }
   .remote-layout { grid-template-columns: 1fr; gap: 20px; }
   .remote-details { max-width: 560px; }
 }
