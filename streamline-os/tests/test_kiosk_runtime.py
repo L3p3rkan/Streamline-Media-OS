@@ -158,6 +158,10 @@ class KioskRuntimeTests(unittest.TestCase):
                     runtime.execute_power_action("reboot")
         self.assertEqual(run.call_args.args[0], ["shutdown.exe", "/r", "/t", "0"])
         self.assertTrue(run.call_args.kwargs["check"])
+        self.assertEqual(
+            run.call_args.kwargs["creationflags"],
+            getattr(self.kiosk.subprocess, "CREATE_NO_WINDOW", 0x08000000),
+        )
         timer.assert_called_once()
 
     def test_windows_kiosk_launches_edge_with_a_dedicated_persistent_profile(self):

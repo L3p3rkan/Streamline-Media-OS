@@ -203,13 +203,18 @@ class RemoteControlTests(unittest.TestCase):
             {"IPAddress": "8.8.8.8", "PrefixLength": 24},
         ])
         completed = mock.Mock(stdout=output)
-        with mock.patch.object(REMOTE.subprocess, "run", return_value=completed):
-            networks = REMOTE._read_windows_private_networks()
+        with mock.patch.object(REMOTE.os, "name", "nt"):
+            with mock.patch.object(REMOTE.subprocess, "run", return_value=completed) as run:
+                networks = REMOTE._read_windows_private_networks()
 
         self.assertEqual(set(networks), {
             ipaddress.ip_network("10.12.3.0/24"),
             ipaddress.ip_network("192.168.1.0/24"),
         })
+        self.assertEqual(
+            run.call_args.kwargs["creationflags"],
+            getattr(REMOTE.subprocess, "CREATE_NO_WINDOW", 0x08000000),
+        )
 
     def test_only_allowlisted_pointer_and_media_actions_are_emitted(self):
         with tempfile.TemporaryDirectory() as directory:

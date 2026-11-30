@@ -33,6 +33,12 @@ WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 LOGGER = logging.getLogger("streamline.remote")
 
 
+def _hidden_console_kwargs() -> dict[str, int]:
+    if os.name != "nt":
+        return {}
+    return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+
+
 class RemoteControlError(Exception):
     def __init__(self, message: str, status: int = 400):
         super().__init__(message)
@@ -94,6 +100,7 @@ def _read_windows_private_networks() -> tuple[ipaddress.IPv4Network, ...]:
             capture_output=True,
             text=True,
             timeout=4,
+            **_hidden_console_kwargs(),
         )
         records = json.loads(result.stdout)
         records = records if isinstance(records, list) else [records]
