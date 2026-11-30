@@ -40,7 +40,7 @@ jobs:
         run: pnpm --filter @workspace/streamline-dashboard run build
 
       - name: Save dashboard files
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: streamline-dashboard-dist
           path: artifacts/streamline-dashboard/dist/public
@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download dashboard files
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: streamline-dashboard-dist
           path: artifacts/streamline-dashboard/dist/public
@@ -80,7 +80,7 @@ jobs:
 
       - name: Save Windows package for testing
         if: ${{ !startsWith(github.ref, 'refs/tags/v0.2.') }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: streamline-windows-setup
           path: |
