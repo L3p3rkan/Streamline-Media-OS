@@ -438,6 +438,7 @@ class KioskRuntime:
                 command = [
                     browser,
                     f"--user-data-dir={PROFILE_ROOT}",
+                    f"--load-extension={WINDOWS_ROOT / 'browser-extension'}",
                     f"--app={ALLOWED_ORIGIN + self.next_path}",
                     "--no-first-run",
                     "--disable-background-mode",

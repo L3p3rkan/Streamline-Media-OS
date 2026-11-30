@@ -1,0 +1,54 @@
+:host {
+  all: initial;
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 2147483647;
+  display: block;
+  width: 48px;
+  height: 48px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+button {
+  all: initial;
+  box-sizing: border-box;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgba(242, 184, 25, 0.8);
+  border-radius: 50%;
+  background: rgba(0, 63, 92, 0.96);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0.16;
+  pointer-events: auto;
+  transition: opacity 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover,
+button:focus-visible {
+  opacity: 1;
+  outline: 2px solid #f2b819;
+  outline-offset: 2px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.36);
+  transform: scale(1.06);
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}

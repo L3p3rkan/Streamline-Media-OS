@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Streamline Home Control",
+  "version": "1.0.0",
+  "description": "Adds a small home control over streaming sites.",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "http://127.0.0.1:8765/*"
+      ],
+      "js": [
+        "home-control.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "home-control.css"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
+}

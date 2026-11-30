@@ -27,8 +27,14 @@ New-Item -ItemType Directory -Path $StageRoot -Force | Out-Null
 New-Item -ItemType Directory -Path `
     (Join-Path $StageRoot "web"), `
     (Join-Path $StageRoot "lib"), `
-    (Join-Path $StageRoot "python") -Force | Out-Null
+    (Join-Path $StageRoot "python"), `
+    (Join-Path $StageRoot "browser-extension") -Force | Out-Null
 Copy-Item -Path (Join-Path $DashboardDist "*") -Destination (Join-Path $StageRoot "web") -Recurse -Force
+Copy-Item `
+    -Path (Join-Path $PSScriptRoot "browser-extension\*") `
+    -Destination (Join-Path $StageRoot "browser-extension") `
+    -Recurse `
+    -Force
 Copy-Item `
     -LiteralPath (Join-Path $WorkspaceRoot "streamline-os\config\includes.chroot\usr\local\bin\streamline-kiosk") `
     -Destination (Join-Path $StageRoot "streamline-kiosk.py")

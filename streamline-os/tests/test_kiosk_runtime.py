@@ -166,19 +166,34 @@ class KioskRuntimeTests(unittest.TestCase):
         process.poll.return_value = None
         with tempfile.TemporaryDirectory() as temp_dir:
             profile = Path(temp_dir) / "EdgeProfile"
+            windows_root = Path(temp_dir) / "Streamline"
             with mock.patch.object(self.kiosk, "IS_WINDOWS", True):
-                with mock.patch.object(self.kiosk, "PROFILE_ROOT", profile):
-                    with mock.patch.object(self.kiosk, "_find_edge", return_value="msedge.exe"):
-                        with mock.patch.object(self.kiosk, "_open_process", side_effect=lambda command, **_kwargs: (runtime.stop.set(), process)[1]) as open_process:
-                            with mock.patch.object(self.kiosk.subprocess, "run"):
-                                runtime.supervise_browser()
+                with mock.patch.object(self.kiosk, "WINDOWS_ROOT", windows_root):
+                    with mock.patch.object(self.kiosk, "PROFILE_ROOT", profile):
+                        with mock.patch.object(self.kiosk, "_find_edge", return_value="msedge.exe"):
+                            with mock.patch.object(self.kiosk, "_open_process", side_effect=lambda command, **_kwargs: (runtime.stop.set(), process)[1]) as open_process:
+                                with mock.patch.object(self.kiosk.subprocess, "run"):
+                                    runtime.supervise_browser()
             preferences = json.loads((profile / "Default" / "Preferences").read_text(encoding="utf-8"))
             self.assertTrue(profile.is_dir())
         command = open_process.call_args.args[0]
         self.assertIn(f"--user-data-dir={profile}", command)
+        self.assertIn(f"--load-extension={windows_root / 'browser-extension'}", command)
         self.assertIn("--app=http://127.0.0.1:8765/", command)
         self.assertIn("--start-fullscreen", command)
         self.assertEqual(preferences["homepage"], "http://127.0.0.1:8765/")
+
+    def test_windows_home_extension_is_complete_and_injects_on_provider_sites(self):
+        extension_root = WORKSPACE_ROOT / "streamline-windows" / "browser-extension"
+        manifest = json.loads((extension_root / "manifest.json").read_text(encoding="utf-8"))
+        content_script = manifest["content_scripts"][0]
+
+        self.assertEqual(manifest["manifest_version"], 3)
+        self.assertIn("http://*/*", content_script["matches"])
+        self.assertIn("https://*/*", content_script["matches"])
+        self.assertIn("http://127.0.0.1:8765/*", content_script["exclude_matches"])
+        self.assertTrue((extension_root / "home-control.js").is_file())
+        self.assertTrue((extension_root / "home-control.css").is_file())
 
     def test_windows_edge_close_stops_kiosk_without_opening_another_window(self):
         runtime = self.kiosk.KioskRuntime()

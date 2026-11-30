@@ -19,6 +19,8 @@ The installer uses the Edge already included with Windows 11. **Settings → Wi-
 
 Use **Settings → Clear login data** to erase the kiosk browser profile and saved service sign-ins. Use **Power → Quit Streamline** or close the kiosk window to stop the app; launch it again from the desktop or Start menu when you want to use it. This does not remove saved logins. To uninstall, run `uninstall-streamline.ps1` from the installed Streamline folder. It removes the shortcuts and firewall rule, but does not erase saved browser data or the program folder; clear login data first if you want to remove it, then delete the program folder manually.
 
+While a streaming site is open, move the pointer to the top center to reveal the small circular home control. Click it to return to the Streamline dashboard.
+
 ## Phone remote
 
 Pair from **Settings → Pair an iPhone**. The remote sends pointer, click, media, and dashboard controls directly over the local network; the PC stores only a hash of the pairing token. The firewall rule is limited to the local subnet. Some university Wi-Fi networks isolate connected devices, which prevents direct phone-to-PC control even when both devices have Wi-Fi.

@@ -13,6 +13,7 @@ An easy-to-use streaming dashboard for personal devices. Windows 11 is the curre
 ## Product
 
 - Opens the dashboard in a dedicated Microsoft Edge app window only when launched from the desktop or Start menu; it does not auto-start.
+- Shows a low-profile top-center home control on provider pages to return to the dashboard.
 - Uses a separate Edge profile so saved service logins remain on the user's device; the dashboard never sees credentials.
 - The Clear Login control erases the dedicated profile, including saved passwords, cookies, and site data.
 - Wi-Fi setup opens Windows network settings, including enterprise Wi-Fi options.

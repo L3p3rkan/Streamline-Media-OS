@@ -12,6 +12,9 @@ $RequiredRelativePaths = @(
     "python\pythonw.exe",
     "streamline-kiosk.py",
     "lib\streamline_remote.py",
+    "browser-extension\manifest.json",
+    "browser-extension\home-control.js",
+    "browser-extension\home-control.css",
     "web\index.html"
 )
 
