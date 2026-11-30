@@ -9,32 +9,20 @@ $StageRoot = Join-Path $DistRoot "Streamline"
 $PythonZip = Join-Path $DistRoot "python-3.12.10-embed-amd64.zip"
 $ZipName = "Streamline-Windows-Setup-$Version-x64.zip"
 $ZipPath = Join-Path $DistRoot $ZipName
+$DashboardDist = Join-Path $WorkspaceRoot "artifacts\streamline-dashboard\dist\public"
 
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$') {
     throw "Invalid version: $Version"
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $DashboardDist "index.html"))) {
+    throw "The prebuilt dashboard is missing. Build it on Linux or download the dashboard artifact from GitHub Actions first."
 }
 
 if (Test-Path -LiteralPath $DistRoot) {
     Remove-Item -LiteralPath $DistRoot -Recurse -Force
 }
 New-Item -ItemType Directory -Path $StageRoot -Force | Out-Null
-
-Push-Location $WorkspaceRoot
-try {
-    $env:PORT = "4173"
-    $env:BASE_PATH = "/"
-    pnpm --filter @workspace/streamline-dashboard run build
-    if ($LASTEXITCODE -ne 0) {
-        throw "The dashboard build failed."
-    }
-} finally {
-    Pop-Location
-}
-
-$DashboardDist = Join-Path $WorkspaceRoot "artifacts\streamline-dashboard\dist\public"
-if (-not (Test-Path -LiteralPath (Join-Path $DashboardDist "index.html"))) {
-    throw "The dashboard build did not produce an index.html file."
-}
 
 New-Item -ItemType Directory -Path `
     (Join-Path $StageRoot "web"), `

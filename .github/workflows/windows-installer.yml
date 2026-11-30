@@ -13,8 +13,8 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    runs-on: windows-latest
+  build-dashboard:
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -32,6 +32,33 @@ jobs:
 
       - name: Install dashboard dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Build dashboard
+        env:
+          PORT: 4173
+          BASE_PATH: /
+        run: pnpm --filter @workspace/streamline-dashboard run build
+
+      - name: Save dashboard files
+        uses: actions/upload-artifact@v6
+        with:
+          name: streamline-dashboard-dist
+          path: artifacts/streamline-dashboard/dist/public
+          if-no-files-found: error
+          retention-days: 1
+
+  build-windows:
+    needs: build-dashboard
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Download dashboard files
+        uses: actions/download-artifact@v6
+        with:
+          name: streamline-dashboard-dist
+          path: artifacts/streamline-dashboard/dist/public
 
       - name: Build Windows package
         shell: pwsh

@@ -25,10 +25,17 @@ Pair from **Settings → Pair an iPhone**. The remote sends pointer, click, medi
 
 ## Build
 
-On a Windows x64 runner with Node.js 24 and pnpm 10.26.1:
+The GitHub Actions workflow builds the dashboard on Linux and packages it on Windows. The Windows runner does not install workspace packages; this project intentionally excludes Windows-only native bundles from the shared lockfile.
+
+For a manual package build, first build the dashboard on Linux:
+
+```bash
+PORT=4173 BASE_PATH=/ pnpm --filter @workspace/streamline-dashboard run build
+```
+
+Then copy `artifacts/streamline-dashboard/dist/public` into the same workspace on Windows and run:
 
 ```powershell
-pnpm install --frozen-lockfile
 .\streamline-windows\build-package.ps1 -Version 0.2.0
 ```
 
